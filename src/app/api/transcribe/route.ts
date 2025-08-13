@@ -1,0 +1,77 @@
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+
+const MODEL = "gemini-2.5-pro";
+const GEN_API_KEY = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+
+export const POST = async (req: NextRequest) => {
+  try {
+
+    const formData = await req.formData();
+    const meetingAudio = formData.get("meetingAudio") as File | null;
+    if (!meetingAudio) {
+      return NextResponse.json(
+        { error: "No audio file provided" },
+        { status: 400 }
+      );
+    }
+
+    console.log(meetingAudio.size)
+
+    const arrayBuffer = await meetingAudio.arrayBuffer();
+    const base64 = Buffer.from(arrayBuffer).toString("base64");
+    const body = {
+      contents: [
+        {
+          parts: [
+            { text: "Transcribe the following audio." },
+            {
+              inlineData: {
+                mimeType: "audio/webm",
+                data: base64,
+              },
+            },
+          ],
+        },
+      ],
+    };
+const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "X-goog-api-key": GEN_API_KEY!,
+    };
+    const r = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const errText = await r.json();
+        console.error("Gemini API error:", errText);
+      return NextResponse.json(
+        { error: "Gemini API error", status: r.status, body: errText },
+        { status: r.status }
+      );
+    }
+    const json = await r.json();
+    let transcription = "";
+    if (Array.isArray(json.candidates) && json.candidates.length > 0) {
+      const parts: any[] = json.candidates[0]?.content?.parts ?? [];
+      transcription = parts
+        .map((p) => (typeof p.text === "string" ? p.text : ""))
+        .filter(Boolean)
+        .join(" ");
+    } else if (typeof json.text === "string") {
+      transcription = json.text;
+    } else {
+      transcription = JSON.stringify(json);
+    }
+    return NextResponse.json({ transcription }, { status: 200 });
+  } catch (err) {
+    console.error("Error in transcribe route:", err);
+    return NextResponse.json(
+      { error: "Failed to transcribe audio", details: String(err) },
+      { status: 500 }
+    );
+  }
+};

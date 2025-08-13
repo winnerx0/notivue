@@ -9,7 +9,7 @@ const MainLayout = ({
   return (
     <div>
       <Header />
-      {children}
+      <div className="mx-auto w-full max-w-screen-xl">{children}</div>
     </div>
   );
 };

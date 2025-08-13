@@ -1,14 +1,22 @@
-"use client"
+"use client";
 import { authClient } from "@/lib/auth-client";
 import { useQuery } from "@tanstack/react-query";
 import { trpc } from "@/utils/trpc";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import Dashboard from "@/components/dashboard";
+import Loading from "@/components/loading";
 
-export default function Dashboard() {
+export default function page() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
@@ -21,12 +29,14 @@ export default function Dashboard() {
   }, [session, isPending]);
 
   if (isPending) {
-    return <div className="flex items-center justify-center h-full">Loading...</div>;
+    return (
+        <Loading />
+    );
   }
 
   return (
     <div className="container mx-auto px-4 py-8">
-     
+      <Dashboard />
     </div>
   );
 }
