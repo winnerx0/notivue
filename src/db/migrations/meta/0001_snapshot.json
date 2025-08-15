@@ -1,6 +1,6 @@
 {
-  "id": "9e0f52b8-b6bb-4e78-9872-dca741ab532a",
-  "prevId": "99dffada-6f64-4047-a66d-1a1a269f60e4",
+  "id": "8e4ef859-152b-4023-bca8-6c64ecf07264",
+  "prevId": "02052606-911c-4ee6-94be-658ffdfdd07b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10,9 +10,10 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "'c693afb4-565b-419a-b8fd-52108f42a475'"
         },
         "account_id": {
           "name": "account_id",
@@ -28,7 +29,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
@@ -115,9 +116,10 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "'5d29f50f-7aa0-485a-b395-4e5d7a274635'"
         },
         "expires_at": {
           "name": "expires_at",
@@ -157,7 +159,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         }
@@ -198,9 +200,10 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "'48d0cbab-4567-4932-9c66-9ed9f4b2311a'"
         },
         "name": {
           "name": "name",
@@ -261,9 +264,10 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "'89e2e355-fad9-4ec3-ba97-774bb5e636e9'"
         },
         "identifier": {
           "name": "identifier",
@@ -312,7 +316,8 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "'4531a219-bcd7-44f6-b080-fd6332f8a935'"
         },
         "name": {
           "name": "name",
@@ -322,6 +327,12 @@
         },
         "author_id": {
           "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transcriptId": {
+          "name": "transcriptId",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -343,7 +354,8 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "'568903c9-d238-4e42-af06-ddd48defb095'"
         },
         "content": {
           "name": "content",
@@ -359,6 +371,38 @@
         },
         "meeting_id": {
           "name": "meeting_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.transcript": {
+      "name": "transcript",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "'e214e22c-ffc5-4f15-a0bb-2c77a4b3edad'"
+        },
+        "content": {
+          "name": "content",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meetingId": {
+          "name": "meetingId",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false

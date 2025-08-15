@@ -5,15 +5,57 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1754872951605,
-      "tag": "0000_empty_phalanx",
+      "when": 1755255964089,
+      "tag": "0000_ambitious_ultragirl",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1755010688308,
-      "tag": "0001_free_brood",
+      "when": 1755256094010,
+      "tag": "0001_amusing_william_stryker",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1755256618479,
+      "tag": "0002_light_big_bertha",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1755257441203,
+      "tag": "0003_flaky_zemo",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1755257639610,
+      "tag": "0004_perpetual_manta",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1755257893774,
+      "tag": "0005_chief_tombstone",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1755260072040,
+      "tag": "0006_omniscient_sprite",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1755260114740,
+      "tag": "0007_aberrant_ozymandias",
       "breakpoints": true
     }
   ]

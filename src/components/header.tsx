@@ -29,7 +29,7 @@ export default function Header() {
             </p>
           </div>
         </Link>
-        <nav className="hidden md:flex gap-8 text-sm font-medium">
+        {/* <nav className="hidden md:flex gap-8 text-sm font-medium">
           {links.map(({ to, label }) => {
             return (
               <Link
@@ -42,7 +42,7 @@ export default function Header() {
             );
           })}
           
-        </nav>
+        </nav> */}
         <div className="flex items-center gap-3">
           
           <ModeToggle />

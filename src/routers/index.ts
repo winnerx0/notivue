@@ -1,18 +1,26 @@
 import { meeting, type Meeting } from "@/db/schema/meeting";
-import {
-  protectedProcedure, publicProcedure,
-  router,
-} from "../lib/trpc";
+import { protectedProcedure, publicProcedure, router } from "../lib/trpc";
 import z from "zod";
 import { db } from "@/db";
+import { user } from "@/db/schema/auth";
+import { sql } from "drizzle-orm";
 
 export const appRouter = router({
-
-  createMeeting: publicProcedure.input(z.object({
-    name: z.string()
-  })).query(async ({ input }) => {
-    await db.insert(meeting).values({ name: input.name })
-  }),
+  createMeeting: publicProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        user: z.string()
+      })
+    )
+    .mutation(async ({ input }) => {
+      const existingUser = await db.select().from(user).where(sql`${user.email} = ${input.user}`)
+      await db.insert(meeting).values({ id: input.id, name: input.name, userId: existingUser[0].id });
+      return {
+        message: "Created successfully",
+      };
+    }),
 
   healthCheck: publicProcedure.query(() => {
     return "OK";

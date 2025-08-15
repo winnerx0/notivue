@@ -1,14 +1,32 @@
+import { producer } from "../../../../queue";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-
-const MODEL = "gemini-2.5-pro";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { db } from "@/db";
+import { transcript } from "@/db/schema";
+import { randomUUID } from "crypto";
+const MODEL = "gemini-2.5-flash";
 const GEN_API_KEY = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
 export const POST = async (req: NextRequest) => {
+  const client = new S3Client({
+    forcePathStyle: true,
+    region: "us-east-2",
+    endpoint: "https://etbczfcwnpcylcvhyqmd.storage.supabase.co/storage/v1/s3",
+    credentials: {
+      accessKeyId: process.env.SUPABASE_ACCESS_KEY_ID!,
+      secretAccessKey: process.env.SUPABASE_ACCESS_KEY_SECRET!,
+    },
+  });
   try {
+    const formData = (await req.formData()) as any;
 
-    const formData = await req.formData();
     const meetingAudio = formData.get("meetingAudio") as File | null;
+
+    const meetingId = formData.get("meetingId") as string;
+
+    console.log(meetingId);
+
     if (!meetingAudio) {
       return NextResponse.json(
         { error: "No audio file provided" },
@@ -16,10 +34,22 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    console.log(meetingAudio.size)
+    //  await producer(JSON.stringify(meetingAudio));
+    console.log(meetingAudio.size);
 
     const arrayBuffer = await meetingAudio.arrayBuffer();
-    const base64 = Buffer.from(arrayBuffer).toString("base64");
+    const buffer = Buffer.from(arrayBuffer);
+
+    const uploadCommand = new PutObjectCommand({
+      Bucket: "fiels",
+      Key: `${Date.now()}-${meetingAudio.name}`,
+      Body: buffer,
+      ContentType: meetingAudio.type,
+    });
+
+    await client.send(uploadCommand);
+    console.log("done sending file to supabse s3");
+
     const body = {
       contents: [
         {
@@ -28,14 +58,14 @@ export const POST = async (req: NextRequest) => {
             {
               inlineData: {
                 mimeType: "audio/webm",
-                data: base64,
+                data: buffer.toString("base64"),
               },
             },
           ],
         },
       ],
     };
-const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       "X-goog-api-key": GEN_API_KEY!,
@@ -46,8 +76,8 @@ const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODE
       body: JSON.stringify(body),
     });
     if (!r.ok) {
-        const errText = await r.json();
-        console.error("Gemini API error:", errText);
+      const errText = await r.json();
+      console.error("Gemini API error:", errText);
       return NextResponse.json(
         { error: "Gemini API error", status: r.status, body: errText },
         { status: r.status }
@@ -66,7 +96,21 @@ const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODE
     } else {
       transcription = JSON.stringify(json);
     }
-    return NextResponse.json({ transcription }, { status: 200 });
+
+    const existingTranscript = await db.query.transcript.findFirst({
+      where: (t, { eq }) => eq(t.meetingId, meetingId),
+    });
+
+    await db
+      .insert(transcript)
+      .values({ id: existingTranscript?.id ?? randomUUID(), meetingId, content: transcription })
+      .onConflictDoUpdate({
+        target: transcript.meetingId,
+        set: {
+          content: (existingTranscript?.content ?? "") + " " + transcription,
+        },
+      });
+    return NextResponse.json({ message: "Successful" }, { status: 200 });
   } catch (err) {
     console.error("Error in transcribe route:", err);
     return NextResponse.json(
