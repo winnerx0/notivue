@@ -4,7 +4,9 @@ import { meeting } from "./meeting";
 import { randomUUID } from "crypto";
 
 export const user = pgTable("user", {
-  id: uuid("id").primaryKey().default(randomUUID()),
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => randomUUID()),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
@@ -14,7 +16,9 @@ export const user = pgTable("user", {
 });
 
 export const session = pgTable("session", {
-  id: uuid("id").primaryKey().default(randomUUID()),
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => randomUUID()),
   expiresAt: timestamp("expires_at").notNull(),
   token: text("token").notNull().unique(),
   createdAt: timestamp("created_at").notNull(),
@@ -27,7 +31,9 @@ export const session = pgTable("session", {
 });
 
 export const account = pgTable("account", {
-  id: uuid("id").primaryKey().default(randomUUID()),
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => randomUUID()),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
   userId: uuid("user_id")

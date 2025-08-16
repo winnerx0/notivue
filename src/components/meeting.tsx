@@ -1,22 +1,46 @@
 "use client";
-import { SendIcon, StopCircleIcon, PlayIcon } from "lucide-react";
+import {
+  SendIcon,
+  StopCircleIcon,
+  PlayIcon,
+  BotIcon,
+  UserIcon,
+} from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { producer } from "../../queue";
+import Image from "next/image";
+import { authClient } from "@/lib/auth-client";
+import { trpc } from "@/utils/trpc";
+import Loading from "./loading";
+import type { Message } from "@/db/schema";
+import clsx from "clsx";
 
 const Meeting = ({ meetingId }: { meetingId: string }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [meetingLength, setMeetingLength] = useState(0);
-  const [meetingAnalysis, setMeetingAnalysis] = useState("");
   const [input, setInput] = useState("");
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
 
   const { messages, sendMessage } = useChat();
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const [length, setLength] = useState<number>(300)
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: session, isPending } = authClient.useSession();
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   // Mutation: send audio to /api/transcribe
   const { mutate: sendTranscription, isPending: isTranscribing } = useMutation({
@@ -34,7 +58,6 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
         if (!res.ok) throw new Error(msg);
 
         const { transcription } = msg;
-        setMeetingAnalysis(transcription || "");
       } catch (error) {
         console.error("Error transcribing audio:", error);
       }
@@ -111,16 +134,20 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
     //   return;
     // }
     console.log(chunksRef.current);
-    sendMessage(
-      { text: input },
-      { body: { meetingId } }
-    );
+    sendMessage({ text: input }, { body: { meetingId } });
     setInput("");
   };
 
   const formatTime = (s: number) =>
     `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+  const { data: msgs, isLoading, error } = trpc.getMessages.useQuery(meetingId);
+
+  if (isLoading || isPending) {
+    return <Loading />;
+  }
+
+  console.log(msgs!.sort((a, b) => (new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())));
   return (
     <div className="w-full flex flex-col items-center gap-4 h-full py-4 relative">
       {/* Recording Controls */}
@@ -145,53 +172,164 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
       </div>
 
       {/* Messages */}
-      <div className="w-full max-w-2xl p-4 border rounded-lg">
-        {messages.length ? (
-          messages.map((msg) => (
-            <div key={msg.id} className="whitespace-pre-wrap mb-4">
-              <span className="font-bold">
-                {msg.role === "user" ? "You: " : "AI: "}
-              </span>
-              {msg.parts
-                .filter((p) => p.type === "text")
-                .map((p, i) => (
-                  <span key={i} dangerouslySetInnerHTML={{ __html: p.text }} />
-                ))}
+      <div className="flex-1 overflow-y-auto w-full max-w-4xl">
+        <div className="max-w-4xl mx-auto p-4">
+          {[...msgs!, ...messages].length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 text-gray-500">
+              <p className="text-lg font-medium mb-2">
+                Ready to help with your meeting
+              </p>
+              <p className="text-sm text-center">
+                Start recording and ask questions about your meeting content
+              </p>
             </div>
-          ))
-        ) : (
-          <div className="text-center text-gray-500">
-            {/* {isTranscribing
-              ? "Analyzing meeting..."
-              : meetingAnalysis
-              ? "Analysis complete. Ask a question below."
-              : "Start recording to begin."} */}
-          </div>
-        )}
-      </div>
+          ) : (
+            <div className="space-y-6">
+              <>
+                {msgs ? (
+                  msgs
+                    .sort(
+                      (a, b) =>
+                        new Date(a.createdAt!).getTime() -
+                        new Date(b.createdAt!).getTime()
+                    )
+                    .map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex gap-4 ${
+                          msg.role === "user" ? "justify-end" : "justify-start"
+                        }`}
+                      >
+                        {msg.role === "ai" && (
+                          <div className="flex-shrink-0">
+                            <div className="w-8 h-8 bg-border rounded-full flex items-center justify-center">
+                              <BotIcon className="w-4 h-4 text-primary" />
+                            </div>
+                          </div>
+                        )}
+                        <div
+                          className={`max-w-[70%] rounded-2xl px-4 py-3 ${
+                            msg.role === "user"
+                              ? "bg-primary text-white ml-auto"
+                              : "bg-background border shadow-sm"
+                          }`}
+                        >
+                          <div className="whitespace-pre-wrap leading-relaxed">
+                            <span
+                              dangerouslySetInnerHTML={{ __html: msg.content }}
+                            />
+                          </div>
+                        </div>
 
+                        {msg.role === "user" && (
+                          <div className="flex-shrink-0">
+                            <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                              <Image
+                                className="rounded-full size-8"
+                                src={session!.user.image ?? ""}
+                                alt={session!.user.name!}
+                                width={100}
+                                height={100}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                ) : (
+                  <></>
+                )}
+              </>
+
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex gap-4 ${
+                    msg.role === "user" ? "justify-end" : "justify-start"
+                  }`}
+                >
+                  {msg.role === "assistant" && (
+                    <div className="flex-shrink-0">
+                      <div className="w-8 h-8 bg-border rounded-full flex items-center justify-center">
+                        <BotIcon className="w-4 h-4 text-primary" />
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    className={`max-w-[70%] rounded-2xl px-4 py-3 ${
+                      msg.role === "user"
+                        ? "bg-primary text-white ml-auto"
+                        : "bg-background border shadow-sm"
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap leading-relaxed">
+                      {msg.parts
+                        .filter((p) => p.type === "text")
+                        .map((p, i) => (
+                          <span
+                            key={i}
+                            dangerouslySetInnerHTML={{ __html: p.text }}
+                          />
+                        ))}
+                    </div>
+                  </div>
+
+                  {msg.role === "user" && (
+                    <div className="flex-shrink-0">
+                      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                        <Image
+                          className="rounded-full size-8"
+                          src={session!.user.image ?? ""}
+                          alt={session!.user.name!}
+                          width={100}
+                          height={100}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div ref={messagesEndRef} className="mb-30" />
+            </div>
+          )}
+        </div>
+      </div>
       {/* Question Form */}
       <form
         onSubmit={handleQuestionSubmit}
-        className="absolute bottom-4 flex w-full max-w-2xl h-20 shadow-[0_0_15px_5px] rounded-2xl shadow-primary bg-background"
+        className="absolute bottom-4 flex w-full max-w-4xl min-h-24 shadow-[0_0_15px_5px] rounded-2xl shadow-primary bg-background items-center"
       >
-        <Textarea
-          placeholder="Ask questions about the meeting..."
-          className="resize-none h-full rounded-2xl"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          // disabled={!meetingAnalysis || isTranscribing}
-          onKeyDown={(e) =>
-            e.key === "Enter" && !e.shiftKey && handleQuestionSubmit(e)
-          }
-        />
+        <div className="flex flex-col items-start w-full">
+          <Textarea
+            placeholder="Ask questions about the meeting..."
+            className="resize-none h-12 rounded-2xl border-0 focus-visible:ring-0 focus-visible:ring-offset-0 mb-6"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setLength(300 - e.target.value.length);
+            }}
+            onKeyDown={(e) =>
+              e.key === "Enter" && !e.shiftKey && handleQuestionSubmit(e)
+            }
+            maxLength={300}
+          />
+          <p
+            className={clsx(
+              length === 0 && "text-destructive",
+              "font-extralight absolute bottom-2 left-4 text-[10px]"
+            )}
+          >
+            {length} characters remaining
+          </p>
+        </div>
         <Button
-          className="absolute bottom-5 right-4"
-          variant="ghost"
+          className="cursor-pointer"
+          variant="link"
           type="submit"
           disabled={!input}
         >
-          <SendIcon />
+          <SendIcon size={100} />
         </Button>
       </form>
     </div>

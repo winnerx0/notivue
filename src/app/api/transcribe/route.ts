@@ -9,15 +9,15 @@ const MODEL = "gemini-2.5-flash";
 const GEN_API_KEY = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
 export const POST = async (req: NextRequest) => {
-  const client = new S3Client({
-    forcePathStyle: true,
-    region: "us-east-2",
-    endpoint: "https://etbczfcwnpcylcvhyqmd.storage.supabase.co/storage/v1/s3",
-    credentials: {
-      accessKeyId: process.env.SUPABASE_ACCESS_KEY_ID!,
-      secretAccessKey: process.env.SUPABASE_ACCESS_KEY_SECRET!,
-    },
-  });
+  // const client = new S3Client({
+  //   forcePathStyle: true,
+  //   region: "us-east-2",
+  //   endpoint: "https://etbczfcwnpcylcvhyqmd.storage.supabase.co/storage/v1/s3",
+  //   credentials: {
+  //     accessKeyId: process.env.SUPABASE_ACCESS_KEY_ID!,
+  //     secretAccessKey: process.env.SUPABASE_ACCESS_KEY_SECRET!,
+  //   },
+  // });
   try {
     const formData = (await req.formData()) as any;
 
@@ -40,14 +40,14 @@ export const POST = async (req: NextRequest) => {
     const arrayBuffer = await meetingAudio.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const uploadCommand = new PutObjectCommand({
-      Bucket: "fiels",
-      Key: `${Date.now()}-${meetingAudio.name}`,
-      Body: buffer,
-      ContentType: meetingAudio.type,
-    });
+    // const uploadCommand = new PutObjectCommand({
+    //   Bucket: "fiels",
+    //   Key: `${Date.now()}-${meetingAudio.name}`,
+    //   Body: buffer,
+    //   ContentType: meetingAudio.type,
+    // });
 
-    await client.send(uploadCommand);
+    // await client.send(uploadCommand);
     console.log("done sending file to supabse s3");
 
     const body = {
