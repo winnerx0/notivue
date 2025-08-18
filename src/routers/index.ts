@@ -1,17 +1,31 @@
-import { meeting, type Meeting, type Message } from "@/db/schema/meeting";
+import {
+  meeting,
+  transcript,
+  type Meeting,
+  type Message,
+} from "@/db/schema/meeting";
 import { protectedProcedure, publicProcedure, router } from "../lib/trpc";
 import z from "zod";
 import { db } from "@/db";
 import { user } from "@/db/schema/auth";
-import { sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 
 export const appRouter = router({
+  getMeetings: publicProcedure.query(async ({ ctx }) => {
+    const meetings = await db
+      .select()
+      .from(meeting)
+      .innerJoin(transcript, eq(meeting.id, transcript.meetingId))
+      .where(eq(meeting.userId, ctx.session?.user.id!))
+      .orderBy(desc(meeting.createdAt));
+    return meetings;
+  }),
   getMessages: publicProcedure.input(z.string()).query(async ({ input }) => {
-   const messages = await db.query.message.findMany({
-     where: (msg, { eq }) => eq(msg.meetingId, input),
-     orderBy: (msg, { desc }) => desc(msg.createdAt),
-   });
-   return messages as Message[];
+    const messages = await db.query.message.findMany({
+      where: (msg, { eq }) => eq(msg.meetingId, input),
+      orderBy: (msg, { desc }) => desc(msg.createdAt),
+    });
+    return messages as Message[];
   }),
   createMeeting: publicProcedure
     .input(

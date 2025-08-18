@@ -5,7 +5,7 @@ export default function page() {
 
 
   return (
-    <div className="container mx-auto px-4 py-8 h-[calc(100dvh-64px)]">
+    <div className="container mx-auto px-4 py-8 pb-6">
       <Dashboard />
     </div>
   );

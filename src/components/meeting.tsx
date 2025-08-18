@@ -5,6 +5,7 @@ import {
   PlayIcon,
   BotIcon,
   UserIcon,
+  Send,
 } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
@@ -28,7 +29,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
   const { messages, sendMessage } = useChat();
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const [length, setLength] = useState<number>(300)
+  const [length, setLength] = useState<number>(300);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -42,25 +43,43 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
     scrollToBottom();
   }, [messages]);
 
-  // Mutation: send audio to /api/transcribe
+  let transcriptionQueue: Blob[] = [];
+  let isProcessing = false;
+
+  // queue to process and finialize requests before the next request can process
+  const processQueue = async () => {
+    if (isProcessing || transcriptionQueue.length === 0) return;
+
+    isProcessing = true;
+    const blob = transcriptionQueue.shift()!;
+
+    try {
+      const fd = new FormData();
+      fd.append("meetingAudio", blob);
+      fd.append("meetingId", meetingId);
+      const res = await fetch("/api/transcribe", {
+        method: "POST",
+        body: fd,
+      });
+      const msg = await res.json();
+      if (!res.ok) throw new Error(msg);
+      const { message } = msg;
+
+      console.log(msg);
+    } catch (error) {
+      console.error("Error transcribing audio:", error);
+    } finally {
+      isProcessing = false;
+      // Process next item in queue
+      processQueue();
+    }
+  };
+
   const { mutate: sendTranscription, isPending: isTranscribing } = useMutation({
     mutationKey: ["transcribe"],
     mutationFn: async (blob: Blob) => {
-      try {
-        const fd = new FormData();
-        fd.append("meetingAudio", blob);
-        fd.append("meetingId", meetingId);
-        const res = await fetch("/api/transcribe", {
-          method: "POST",
-          body: fd,
-        });
-        const msg = await res.json();
-        if (!res.ok) throw new Error(msg);
-
-        const { transcription } = msg;
-      } catch (error) {
-        console.error("Error transcribing audio:", error);
-      }
+      transcriptionQueue.push(blob);
+      processQueue();
     },
   });
 
@@ -79,8 +98,6 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
           console.log(audioBlob);
           mediaRecorderRef.current.start();
         }
-
-        // sendTranscription(audioBlob);
       }, 20000);
     }
 
@@ -104,7 +121,6 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
-      // chunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
         chunksRef.current.push(event.data);
@@ -129,10 +145,6 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
   // Send question to AI
   const handleQuestionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // if (!meetingAnalysis.trim()) {
-    //   alert("Wait until meeting is analyzed before asking questions.");
-    //   return;
-    // }
     console.log(chunksRef.current);
     sendMessage({ text: input }, { body: { meetingId } });
     setInput("");
@@ -141,13 +153,26 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
   const formatTime = (s: number) =>
     `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-  const { data: msgs, isLoading, error } = trpc.getMessages.useQuery(meetingId);
+  const {
+    data: msgs,
+    isLoading,
+    error,
+  } = trpc.getMessages.useQuery(meetingId, {
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+    refetchOnMount: false,
+  });
 
   if (isLoading || isPending) {
     return <Loading />;
   }
 
-  console.log(msgs!.sort((a, b) => (new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())));
+  console.log(
+    msgs!.sort(
+      (a, b) =>
+        new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
+    )
+  );
   return (
     <div className="w-full flex flex-col items-center gap-4 h-full py-4 relative">
       {/* Recording Controls */}
@@ -300,10 +325,10 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
         onSubmit={handleQuestionSubmit}
         className="absolute bottom-4 flex w-full max-w-4xl min-h-24 shadow-[0_0_15px_5px] rounded-2xl shadow-primary bg-background items-center"
       >
-        <div className="flex flex-col items-start w-full">
-          <Textarea
+        <div className="flex flex-col items-start w-full h-full bg-inherit px-2 rounded-2xl">
+          <textarea
             placeholder="Ask questions about the meeting..."
-            className="resize-none h-12 rounded-2xl border-0 focus-visible:ring-0 focus-visible:ring-offset-0 mb-6"
+            className="placeholder:text-sm text-sm w-full resize-none h-12 border-none focus-visible:ring-0 focus-visible:ring-offset-0 mb-6 bg-none outline-none"
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
@@ -314,6 +339,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
             }
             maxLength={300}
           />
+
           <p
             className={clsx(
               length === 0 && "text-destructive",
@@ -324,12 +350,12 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
           </p>
         </div>
         <Button
-          className="cursor-pointer"
+          className="cursor-pointer mr-4"
           variant="link"
           type="submit"
           disabled={!input}
         >
-          <SendIcon size={100} />
+          <Send size={60} />
         </Button>
       </form>
     </div>

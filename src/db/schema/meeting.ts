@@ -18,6 +18,9 @@ export const meeting = pgTable("meeting", {
     .$defaultFn(() => randomUUID()),
   name: varchar("name", { length: 255 }).notNull(),
   userId: uuid("author_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const message = pgTable("message", {
@@ -26,7 +29,9 @@ export const message = pgTable("message", {
     .$defaultFn(() => randomUUID()),
   role: roleEnum("role").notNull(),
   content: text("content").notNull(),
-  createdAt: timestamp("created_at").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
   meetingId: uuid("meeting_id").notNull(),
 });
 
@@ -36,7 +41,9 @@ export const transcript = pgTable("transcript", {
     .$defaultFn(() => randomUUID()),
   content: text("content").notNull(),
   meetingId: uuid("meeting_id").notNull().unique(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const meetingRelation = relations(meeting, ({ one, many }) => ({

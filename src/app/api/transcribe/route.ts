@@ -48,13 +48,33 @@ export const POST = async (req: NextRequest) => {
     // });
 
     // await client.send(uploadCommand);
-    console.log("done sending file to supabse s3");
+    // console.log("done sending file to supabse s3");
 
     const body = {
       contents: [
         {
           parts: [
-            { text: "Transcribe the following audio." },
+            {
+              text: `
+<TranscriptionRequest>
+  <Task>
+    Transcribe the audio and identify speakers (Speaker 1, Speaker 2, etc.).
+  </Task>
+
+  <Requirements>
+    <Diarization enable="true" />
+    <Punctuation normalize="true" />
+    <NoiseEvents capture="true" />
+    <UnclearAudio tag="[inaudible]" />
+  </Requirements>
+
+  <Outputs>
+    <Transcript format="text" includeConfidence="true" />
+  </Outputs>
+</TranscriptionRequest>
+
+              `,
+            },
             {
               inlineData: {
                 mimeType: "audio/webm",
@@ -103,7 +123,11 @@ export const POST = async (req: NextRequest) => {
 
     await db
       .insert(transcript)
-      .values({ id: existingTranscript?.id ?? randomUUID(), meetingId, content: transcription })
+      .values({
+        id: existingTranscript?.id ?? randomUUID(),
+        meetingId,
+        content: transcription,
+      })
       .onConflictDoUpdate({
         target: transcript.meetingId,
         set: {
