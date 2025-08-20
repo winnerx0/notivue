@@ -12,7 +12,7 @@ export default function Header() {
   ];
 
   return (
-    <div className="border-b bg-background/50 backdrop-blur-sm dark:bg-background/50 dark:border-border sticky top-0 w-full h-14 flex items-center">
+    <div className="border-b backdrop-blur-sm dark:border-border sticky top-0 w-full h-14 flex items-center">
       <div className="flex flex-row items-center justify-between px-6 w-full">
         <Link href="/dashboard" className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">

@@ -19,14 +19,16 @@ import { trpc } from "@/utils/trpc";
 import Loading from "./loading";
 import type { Message } from "@/db/schema";
 import clsx from "clsx";
+import AIWaitingIndicator from "./ai-waiting-indicator";
 
 const Meeting = ({ meetingId }: { meetingId: string }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [meetingLength, setMeetingLength] = useState(0);
   const [input, setInput] = useState("");
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [isAIResponding, setIsAIResponsding] = useState<boolean>(false);
 
-  const { messages, sendMessage } = useChat();
+  const { messages, sendMessage, status } = useChat();
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const [length, setLength] = useState<number>(300);
@@ -74,6 +76,8 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
       processQueue();
     }
   };
+
+  console.log("status ", status);
 
   const { mutate: sendTranscription, isPending: isTranscribing } = useMutation({
     mutationKey: ["transcribe"],
@@ -147,6 +151,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
     e.preventDefault();
     console.log(chunksRef.current);
     sendMessage({ text: input }, { body: { meetingId } });
+    setIsAIResponsding(true);
     setInput("");
   };
 
@@ -199,7 +204,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
       {/* Messages */}
       <div className="flex-1 overflow-y-auto w-full max-w-4xl">
         <div className="max-w-4xl mx-auto p-4">
-          {[...msgs!, ...messages].length === 0 ? (
+          {[...msgs!, ...messages].length === 0 && !isAIResponding ? (
             <div className="flex flex-col items-center justify-center h-64 text-gray-500">
               <p className="text-lg font-medium mb-2">
                 Ready to help with your meeting
@@ -315,6 +320,13 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
                   )}
                 </div>
               ))}
+
+              {/* AI Waiting Indicator */}
+              {isAIResponding &&
+                (status === "submitted") && (
+                  <AIWaitingIndicator />
+                )}
+
               <div ref={messagesEndRef} className="mb-30" />
             </div>
           )}
@@ -338,6 +350,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
               e.key === "Enter" && !e.shiftKey && handleQuestionSubmit(e)
             }
             maxLength={300}
+            disabled={isAIResponding}
           />
 
           <p
@@ -353,7 +366,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
           className="cursor-pointer mr-4"
           variant="link"
           type="submit"
-          disabled={!input}
+          disabled={!input || isAIResponding}
         >
           <Send size={60} />
         </Button>

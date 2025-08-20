@@ -59,8 +59,4 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at"),
 });
 
-export const userRelations = relations(user, ({ many }) => ({
-  meetings: many(meeting),
-}));
-
 export type User = InferSelectModel<typeof user>;

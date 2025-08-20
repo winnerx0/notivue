@@ -1,5 +1,6 @@
+CREATE TYPE "public"."message_role" AS ENUM('user', 'ai');--> statement-breakpoint
 CREATE TABLE "account" (
-	"id" uuid PRIMARY KEY DEFAULT '1e11c10c-3478-40b7-85f2-268bcb121294' NOT NULL,
+	"id" uuid PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"provider_id" text NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -15,7 +16,7 @@ CREATE TABLE "account" (
 );
 --> statement-breakpoint
 CREATE TABLE "session" (
-	"id" uuid PRIMARY KEY DEFAULT 'c9e2ca40-60d2-4866-ae95-1300c20cad5f' NOT NULL,
+	"id" uuid PRIMARY KEY NOT NULL,
 	"expires_at" timestamp NOT NULL,
 	"token" text NOT NULL,
 	"created_at" timestamp NOT NULL,
@@ -27,7 +28,7 @@ CREATE TABLE "session" (
 );
 --> statement-breakpoint
 CREATE TABLE "user" (
-	"id" uuid PRIMARY KEY DEFAULT '1a36d3c0-3ca1-46c6-92ff-7696e53647cc' NOT NULL,
+	"id" uuid PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
 	"email" text NOT NULL,
 	"email_verified" boolean NOT NULL,
@@ -38,7 +39,7 @@ CREATE TABLE "user" (
 );
 --> statement-breakpoint
 CREATE TABLE "verification" (
-	"id" uuid PRIMARY KEY DEFAULT '8a0e0df0-b584-4c7d-8f06-603f82d31e7e' NOT NULL,
+	"id" uuid PRIMARY KEY DEFAULT 'd2111408-b2a7-43af-bdfa-f0e22a5c6adb' NOT NULL,
 	"identifier" text NOT NULL,
 	"value" text NOT NULL,
 	"expires_at" timestamp NOT NULL,
@@ -47,24 +48,29 @@ CREATE TABLE "verification" (
 );
 --> statement-breakpoint
 CREATE TABLE "meeting" (
-	"id" uuid PRIMARY KEY DEFAULT 'ba4a9dba-a7a5-4858-9857-31b8936cabac' NOT NULL,
+	"id" uuid PRIMARY KEY NOT NULL,
 	"name" varchar(255) NOT NULL,
-	"author_id" uuid,
-	"transcriptId" uuid
+	"author_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "message" (
-	"id" uuid PRIMARY KEY DEFAULT 'b47f4c0d-98f3-48d3-825b-768e80e73360' NOT NULL,
-	"content" varchar(255) NOT NULL,
-	"createdAt" timestamp,
-	"meeting_id" uuid
+	"id" uuid PRIMARY KEY NOT NULL,
+	"role" "message_role" NOT NULL,
+	"content" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"meeting_id" uuid NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "transcript" (
-	"id" uuid PRIMARY KEY DEFAULT 'c7e80787-798b-486a-bce1-ef74f1004f1d' NOT NULL,
-	"content" varchar NOT NULL,
-	"meetingId" uuid
+	"id" uuid PRIMARY KEY NOT NULL,
+	"content" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"meeting_id" uuid
 );
 --> statement-breakpoint
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "meeting" ADD CONSTRAINT "meeting_author_id_user_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "message" ADD CONSTRAINT "message_meeting_id_meeting_id_fk" FOREIGN KEY ("meeting_id") REFERENCES "public"."meeting"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "transcript" ADD CONSTRAINT "transcript_meeting_id_meeting_id_fk" FOREIGN KEY ("meeting_id") REFERENCES "public"."meeting"("id") ON DELETE cascade ON UPDATE no action;

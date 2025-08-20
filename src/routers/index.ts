@@ -9,8 +9,31 @@ import z from "zod";
 import { db } from "@/db";
 import { user } from "@/db/schema/auth";
 import { desc, eq, sql } from "drizzle-orm";
+import { authClient } from "@/lib/auth-client";
 
 export const appRouter = router({
+  getUser: publicProcedure.query(async ({ ctx }) => {
+    return await db.query.user.findFirst({
+      where: (u, {eq}) => eq(u.id, ctx.session?.user.id!)
+    })
+  }),
+  editUserData: publicProcedure
+    .input(
+      z.object({
+        username: z.string(),
+        email: z.string(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      await db
+        .update(user)
+        .set({ name: input.username, email: input.email })
+        .where(eq(user.id, ctx.session?.user.id!));
+    }),
+  deleteUser: publicProcedure.mutation(async ({ ctx }) => {
+    await db.delete(user).where(eq(user.id, ctx.session?.user.id!));
+    return "Deleted Successfully";
+  }),
   getMeetings: publicProcedure.query(async ({ ctx }) => {
     const meetings = await db
       .select()
@@ -48,6 +71,16 @@ export const appRouter = router({
       };
     }),
 
+  deleteMeeting: publicProcedure
+    .input(
+      z.object({
+        meetingId: z.string(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      await db.delete(meeting).where(eq(meeting.id, input.meetingId));
+      return "Deleted Successfully";
+    }),
   healthCheck: publicProcedure.query(() => {
     return "OK";
   }),

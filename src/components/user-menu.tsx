@@ -72,7 +72,7 @@ export default function UserMenu() {
             </>
           )}
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/settings")}>
           <Settings />
           Account Settings
         </DropdownMenuItem>

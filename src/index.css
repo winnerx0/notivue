@@ -53,7 +53,7 @@ body {
 }
 
 .dark {
-  --background: oklch(14.11% 0.0018 16.88);
+  --background: oklch(19.125% 0.00002 271.152);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.21 0.006 285.885);
   --card-foreground: oklch(0.985 0 0);
@@ -125,6 +125,11 @@ body {
 }
 
 @layer base {
+  html,
+  body {
+    @apply bg-background text-foreground;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

@@ -1,6 +1,6 @@
 {
-  "id": "8e4ef859-152b-4023-bca8-6c64ecf07264",
-  "prevId": "02052606-911c-4ee6-94be-658ffdfdd07b",
+  "id": "cc62edf1-060c-4ca4-9731-8f9d17f95220",
+  "prevId": "59710eb6-6b1f-434d-9144-0f0aca58ac40",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -12,8 +12,7 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "'c693afb4-565b-419a-b8fd-52108f42a475'"
+          "notNull": true
         },
         "account_id": {
           "name": "account_id",
@@ -118,8 +117,7 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "'5d29f50f-7aa0-485a-b395-4e5d7a274635'"
+          "notNull": true
         },
         "expires_at": {
           "name": "expires_at",
@@ -202,8 +200,7 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "'48d0cbab-4567-4932-9c66-9ed9f4b2311a'"
+          "notNull": true
         },
         "name": {
           "name": "name",
@@ -267,7 +264,7 @@
           "type": "uuid",
           "primaryKey": true,
           "notNull": true,
-          "default": "'89e2e355-fad9-4ec3-ba97-774bb5e636e9'"
+          "default": "'cd1bcb6d-bae9-4c98-955d-3306b837075b'"
         },
         "identifier": {
           "name": "identifier",
@@ -316,8 +313,7 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "'4531a219-bcd7-44f6-b080-fd6332f8a935'"
+          "notNull": true
         },
         "name": {
           "name": "name",
@@ -329,17 +325,32 @@
           "name": "author_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "transcriptId": {
-          "name": "transcriptId",
-          "type": "uuid",
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "meeting_author_id_user_id_fk": {
+          "name": "meeting_author_id_user_id_fk",
+          "tableFrom": "meeting",
+          "tableTo": "user",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -354,30 +365,51 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "'568903c9-d238-4e42-af06-ddd48defb095'"
+          "notNull": true
         },
-        "content": {
-          "name": "content",
-          "type": "varchar(255)",
+        "role": {
+          "name": "role",
+          "type": "message_role",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp",
+        "content": {
+          "name": "content",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         },
         "meeting_id": {
           "name": "meeting_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "message_meeting_id_meeting_id_fk": {
+          "name": "message_meeting_id_meeting_id_fk",
+          "tableFrom": "message",
+          "tableTo": "meeting",
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -392,32 +424,69 @@
           "name": "id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "'e214e22c-ffc5-4f15-a0bb-2c77a4b3edad'"
+          "notNull": true
         },
         "content": {
           "name": "content",
-          "type": "varchar",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "meetingId": {
-          "name": "meetingId",
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "meeting_id": {
+          "name": "meeting_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "transcript_meeting_id_meeting_id_fk": {
+          "name": "transcript_meeting_id_meeting_id_fk",
+          "tableFrom": "transcript",
+          "tableTo": "meeting",
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "transcript_meeting_id_unique": {
+          "name": "transcript_meeting_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "meeting_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
-  "enums": {},
+  "enums": {
+    "public.message_role": {
+      "name": "message_role",
+      "schema": "public",
+      "values": [
+        "user",
+        "ai"
+      ]
+    }
+  },
   "schemas": {},
   "sequences": {},
   "roles": {},

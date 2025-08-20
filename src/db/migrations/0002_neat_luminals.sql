@@ -1,0 +1,1 @@
+ALTER TABLE "verification" ALTER COLUMN "id" SET DEFAULT 'e2000e6c-ee1b-4006-b956-e6d39ff76e65';

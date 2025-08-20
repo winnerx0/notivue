@@ -58,19 +58,25 @@ export const POST = async (req: NextRequest) => {
               text: `
 <TranscriptionRequest>
   <Task>
-    Transcribe the audio and identify speakers (Speaker 1, Speaker 2, etc.).
+    Transcribe the given audio file into text. 
+    - Identify and label each speaker (Speaker 1, Speaker 2, etc.).  
+    - Ensure clear separation between speakers.  
   </Task>
 
   <Requirements>
     <Diarization enable="true" />
-    <Punctuation normalize="true" />
-    <NoiseEvents capture="true" />
+    <Punctuation normalize="true" /> 
+    <NoiseEvents capture="false" />
     <UnclearAudio tag="[inaudible]" />
+    <Timestamps include="false" /> 
   </Requirements>
 
   <Outputs>
     <Transcript format="text" includeConfidence="true" />
+    <JSONOutput enabled="false" />
+    <Summary enable="false" />
   </Outputs>
+
 </TranscriptionRequest>
 
               `,
@@ -131,7 +137,10 @@ export const POST = async (req: NextRequest) => {
       .onConflictDoUpdate({
         target: transcript.meetingId,
         set: {
-          content: (existingTranscript?.content ?? "") + " " + transcription,
+          content:
+            (existingTranscript?.content ?? "") +
+            " " +
+            transcription.replace("text", "").replaceAll("`", ""),
         },
       });
     return NextResponse.json({ message: "Successful" }, { status: 200 });

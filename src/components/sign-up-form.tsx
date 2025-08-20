@@ -154,7 +154,10 @@ export default function SignUpForm({}: {}) {
       <Button
         className="w-full mt-4"
         onClick={async () =>
-          await authClient.signIn.social({ provider: "google" })
+          await authClient.signIn.social({
+            provider: "google",
+            callbackURL: "/dashboard",
+          })
         }
       >
         <FcGoogle /> Sign in with Google
