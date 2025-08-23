@@ -31,7 +31,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <Providers>
-          <div className="grid grid-rows-[auto_1fr] h-dvh relative bg-background">
+          <div className="grid grid-rows-[auto_1fr] relative bg-background">
   
             {children}
           </div>
