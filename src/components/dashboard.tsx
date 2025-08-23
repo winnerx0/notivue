@@ -42,7 +42,7 @@ import {
 const Dashboard = () => {
   const router = useRouter();
 
-  const { data, refetch } = trpc.getMeetings.useQuery();
+  const { data, refetch, isLoading } = trpc.getMeetings.useQuery();
 
   const meetingId = uuid();
 
@@ -101,7 +101,7 @@ const Dashboard = () => {
       <div className="flex flex-col gap-4 h-full">
         <h2 className="font-semibold text-xl">Previous Meetings</h2>
         <>
-          {isPending ? (
+          {isPending && isLoading ? (
             <Loading />
           ) : data && data.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-4">

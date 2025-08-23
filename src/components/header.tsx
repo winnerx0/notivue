@@ -1,4 +1,3 @@
-"use client";
 import Link from "next/link";
 import { Mic } from "lucide-react";
 import UserMenu from "./user-menu";

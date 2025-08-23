@@ -321,12 +321,12 @@ export default function HomePage() {
         </section>
 
         {/* Simple CTA Section */}
-        <section className="py-24 bg-background">
+        <section className="py-24 bg-primary">
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">
               Start recording your meetings today
             </h2>
-            <p className="text-xl text-primary-foreground/80 mb-8 max-w-2xl mx-auto">
+            <p className="text-xl text-white mb-8 max-w-2xl mx-auto">
               Notivue is completely free. Create an account and start recording
               your first meeting in seconds.
             </p>
@@ -358,7 +358,7 @@ export default function HomePage() {
                 <Button
                   size="lg"
                   variant="secondary"
-                  className="text-lg px-8 py-3"
+                  className="text-lg px-8 py-3 bg-white text-black"
                   asChild
                 >
                   <Link href="/dashboard">
