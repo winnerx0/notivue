@@ -55,19 +55,18 @@ export const appRouter = router({
       z.object({
         id: z.string(),
         name: z.string(),
-        user: z.string(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const existingUser = await db
         .select()
         .from(user)
-        .where(sql`${user.email} = ${input.user}`);
+        .where(sql`${user.email} = ${ctx.session!.user.email!}`);
       await db
         .insert(meeting)
         .values({ id: input.id, name: input.name, userId: existingUser[0].id });
       return {
-        message: "Created successfully",
+        message: "Created successfully"
       };
     }),
 

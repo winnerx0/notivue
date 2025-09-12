@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { Button } from "./ui/button";
+import React, { useEffect, useState } from "react";
+import { Button, buttonVariants } from "./ui/button";
 import { useRouter } from "next/navigation";
 import { v4 as uuid } from "uuid";
 import { useMutation } from "@tanstack/react-query";
@@ -38,15 +38,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Input } from "./ui/input";
+import AIWaitingIndicator from "./ai-waiting-indicator";
 
 const Dashboard = () => {
   const router = useRouter();
+
+  const [name, setName] = useState<string>("");
 
   const { data, refetch, isLoading } = trpc.getMeetings.useQuery();
 
   const meetingId = uuid();
 
-  const { mutate: createMeeting } = trpc.createMeeting.useMutation({
+  const { mutateAsync: createMeeting } = trpc.createMeeting.useMutation({
     onMutate: () => {
       router.push(`/meetings/${meetingId}`);
     },
@@ -75,6 +79,16 @@ const Dashboard = () => {
     }
   }, [session, isPending]);
 
+  const handleCreateMeeting = async () => {
+    try {
+      const id = uuid();
+      await createMeeting({ id, name });
+      router.push(`/meetings/${id}`);
+    } catch (error) {
+      console.error("Failed to create meeting:", error);
+    }
+  };
+
   const handleDeleteMeeting = (meetingId: string, e: React.MouseEvent) => {
     // Prevent card navigation
     e.stopPropagation();
@@ -84,19 +98,32 @@ const Dashboard = () => {
   return (
     <div className="flex flex-col w-full h-[calc(100dvh-120px)]">
       <div className="flex items-center justify-between mb-4">
-        <Button
-          onClick={() =>
-            createMeeting({
-              id: meetingId,
-              name: "meeting1",
-              user: session?.user!.email!,
-            })
-          }
-          className="flex items-center justify-between"
-        >
-          <PlusIcon />
-          <p>Create Meeting</p>
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger
+            className={buttonVariants({
+              className: "flex items-center justify-between",
+            })}
+          >
+            {" "}
+            <PlusIcon />
+            <p>Create Meeting</p>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Meeting Title</AlertDialogTitle>
+              <Input
+                placeholder="Enter meeting title"
+                onChange={(e) => setName(e.target.value)}
+              />
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleCreateMeeting}>
+                Continue
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
       <div className="flex flex-col gap-4 h-full">
         <h2 className="font-semibold text-xl">Previous Meetings</h2>
@@ -126,7 +153,7 @@ const Dashboard = () => {
                       <p>
                         {formatRelative(
                           new Date(m.meeting.createdAt),
-                          new Date()
+                          new Date(),
                         )}
                       </p>
                       <div

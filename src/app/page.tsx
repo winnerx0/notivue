@@ -348,7 +348,7 @@ export default function HomePage() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="text-lg px-8 py-3 text-white border-white hover:bg-white hover:text-primary"
+                    className="text-lg px-8 py-3 text-foreground border-white hover:bg-white hover:text-primary"
                     asChild
                   >
                     <Link href="/login">Sign In</Link>
