@@ -350,7 +350,7 @@ const Meeting = ({ meetingId }: { meetingId: string }) => {
               e.key === "Enter" && !e.shiftKey && handleQuestionSubmit(e)
             }
             maxLength={300}
-            disabled={isAIResponding}
+            disabled={isAIResponding && status === "streaming"}
           />
 
           <p

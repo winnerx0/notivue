@@ -50,7 +50,7 @@ const Dashboard = () => {
 
   const meetingId = uuid();
 
-  const { mutateAsync: createMeeting } = trpc.createMeeting.useMutation({
+  const { mutateAsync: createMeeting, isPending : isCreating } = trpc.createMeeting.useMutation({
     onMutate: () => {
       router.push(`/meetings/${meetingId}`);
     },
@@ -114,11 +114,15 @@ const Dashboard = () => {
               <Input
                 placeholder="Enter meeting title"
                 onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleCreateMeeting()}
               />
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleCreateMeeting}>
+              <AlertDialogAction
+                onClick={handleCreateMeeting}
+                disabled={!name || isCreating}
+              >
                 Continue
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -153,7 +157,7 @@ const Dashboard = () => {
                       <p>
                         {formatRelative(
                           new Date(m.meeting.createdAt),
-                          new Date(),
+                          new Date()
                         )}
                       </p>
                       <div
