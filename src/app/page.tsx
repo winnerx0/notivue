@@ -29,9 +29,9 @@ export default function HomePage() {
       <Header />
       <div className="min-h-screen bg-background">
         {/* Hero Section */}
-        <section className="relative overflow-hidden">
+        <section className="relative">
           <div className="absolute inset-0" />
-          <div className="relative container mx-auto px-4 py-20 lg:py-32">
+          <div className="relative  mx-auto px-4 py-20 lg:py-32">
             <div className="max-w-4xl mx-auto text-center">
               <div className="inline-flex items-center rounded-full border bg-white/50 backdrop-blur-sm px-4 py-2 text-sm text-muted-foreground dark:bg-card/50 mb-8">
                 <Mic className="mr-2 h-4 w-4" />
@@ -321,7 +321,7 @@ export default function HomePage() {
         </section>
 
         {/* Simple CTA Section */}
-        <section className="py-24 bg-primary">
+        {/* <section className="py-24 bg-primary">
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">
               Start recording your meetings today
@@ -336,7 +336,7 @@ export default function HomePage() {
                 <>
                   <Button
                     size="lg"
-                    variant="secondary"
+                    // variant="secondary"
                     className="text-lg px-8 py-3"
                     asChild
                   >
@@ -357,7 +357,7 @@ export default function HomePage() {
               ) : (
                 <Button
                   size="lg"
-                  variant="secondary"
+                  variant="outline"
                   className="text-lg px-8 py-3 bg-white text-black"
                   asChild
                 >
@@ -373,7 +373,7 @@ export default function HomePage() {
               Always free • No limits • Start recording immediately
             </div>
           </div>
-        </section>
+        </section> */}
       </div>
     </>
   );
