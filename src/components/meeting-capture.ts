@@ -1,3 +1,5 @@
+import { startSpeakerCapture, type SpeakerAudioCallbacks } from "./speaker-capture";
+
 const sampleRate = 24_000;
 const maxQueuedSegments = 12;
 const flushTimeoutMs = 1_500;
@@ -6,6 +8,7 @@ const requestTimeoutMs = 50_000;
 type CaptureCallbacks = {
   onTranscript: (text: string) => void;
   onFailure: (error: Error) => void;
+  speakerAudio?: SpeakerAudioCallbacks;
 };
 
 type CaptureMessage =
@@ -103,10 +106,8 @@ function attachCapture(
     outputChannelCount: [1],
   });
 
-  const params = new URLSearchParams({
-    meetingId,
-    recordingId: crypto.randomUUID(),
-  });
+  const recordingId = crypto.randomUUID();
+  const params = new URLSearchParams({ meetingId, recordingId });
   const baseURL = `/api/transcribe?${params}`;
   const segments: Segment[] = [];
   let draining: Promise<void> | undefined;
@@ -192,6 +193,9 @@ function attachCapture(
   source.connect(worklet);
   // Keep the worklet running. It writes no audio to its output.
   worklet.connect(context.destination);
+  const stopSpeakerCapture = callbacks.speakerAudio
+    ? startSpeakerCapture(stream, recordingId, callbacks.speakerAudio)
+    : undefined;
 
   function stop() {
     if (stopping) return stopping;
@@ -204,6 +208,7 @@ function attachCapture(
         worklet.port.postMessage("flush");
       });
 
+      stopSpeakerCapture?.();
       tracks.forEach((track) => {
         track.removeEventListener("ended", microphoneDisconnected);
         track.stop();

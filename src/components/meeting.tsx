@@ -11,6 +11,7 @@ import type { Message } from "@/db/schema";
 import AIWaitingIndicator from "./ai-waiting-indicator";
 import Loading from "./loading";
 import { startMeetingCapture, type MeetingCapture } from "./meeting-capture";
+import { SpeakerLabels, useSpeakerLabels } from "./speaker-labels";
 import { Button } from "./ui/button";
 
 const questionLimit = 300;
@@ -102,6 +103,7 @@ function MeetingConversation({
 }) {
   const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>("idle");
   const [recordingError, setRecordingError] = useState("");
+  const [includeSpeakerLabels, setIncludeSpeakerLabels] = useState(false);
   const [meetingLength, setMeetingLength] = useState(0);
   const [transcript, setTranscript] = useState(initialTranscript);
   const [input, setInput] = useState("");
@@ -110,14 +112,19 @@ function MeetingConversation({
   const startRequest = useRef<AbortController | null>(null);
   const mounted = useRef(false);
   const messagesEnd = useRef<HTMLDivElement>(null);
+  const speakerLabels = useSpeakerLabels(meetingId);
   const { messages, sendMessage, status, error, clearError } = useChat({
     id: meetingId,
     messages: initialMessages,
   });
 
   const asking = status === "submitted" || status === "streaming";
-  const canAsk = Boolean(transcript.trim()) && !asking;
+  const hasSpeakerTranscript = speakerLabels.query.data?.recordings.some(({ status, turns }) =>
+    status === "complete" && turns.some(({ text }) => Boolean(text.trim()))
+  );
+  const canAsk = Boolean(transcript.trim() || hasSpeakerTranscript) && !asking;
   const recording = recordingStatus === "recording";
+  const uploadingSpeakerAudio = speakerLabels.pending?.status === "sending";
 
   useEffect(() => {
     mounted.current = true;
@@ -138,7 +145,7 @@ function MeetingConversation({
   }, [recording]);
 
   useEffect(() => {
-    if (recordingStatus !== "recording" && recordingStatus !== "finishing") return;
+    if (recordingStatus !== "recording" && recordingStatus !== "finishing" && !uploadingSpeakerAudio) return;
 
     function confirmLeaving(event: BeforeUnloadEvent) {
       event.preventDefault();
@@ -147,7 +154,7 @@ function MeetingConversation({
 
     window.addEventListener("beforeunload", confirmLeaving);
     return () => window.removeEventListener("beforeunload", confirmLeaving);
-  }, [recordingStatus]);
+  }, [recordingStatus, uploadingSpeakerAudio]);
 
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({ behavior: "smooth" });
@@ -178,6 +185,10 @@ function MeetingConversation({
     startRequest.current = controller;
     setRecordingStatus("starting");
     setRecordingError("");
+    const captureSpeakerAudio = includeSpeakerLabels && speakerLabels.query.data?.enabled &&
+      !speakerLabels.pending;
+    setIncludeSpeakerLabels(false);
+    if (captureSpeakerAudio) speakerLabels.setCaptureError("");
 
     try {
       const activeCapture = await startMeetingCapture(meetingId, controller.signal, {
@@ -190,6 +201,14 @@ function MeetingConversation({
           if (mounted.current) setRecordingError(error.message);
           if (capture.current) void finishRecording(capture.current);
         },
+        speakerAudio: captureSpeakerAudio ? {
+          onAudio(recordingId, audio) {
+            if (mounted.current) void speakerLabels.sendAudio(recordingId, audio);
+          },
+          onError(message) {
+            if (mounted.current) speakerLabels.setCaptureError(message);
+          },
+        } : undefined,
       });
 
       if (!mounted.current || controller.signal.aborted) {
@@ -254,6 +273,23 @@ function MeetingConversation({
         {recordingError && (
           <p className="mt-2 px-2 text-sm text-destructive" role="alert">{recordingError}</p>
         )}
+        {speakerLabels.query.data?.enabled && recordingStatus === "idle" && (
+          <label className="mt-2 flex items-start gap-2 px-2 text-sm">
+            <input
+              className="mt-1"
+              type="checkbox"
+              checked={includeSpeakerLabels}
+              disabled={Boolean(speakerLabels.pending)}
+              onChange={(event) => setIncludeSpeakerLabels(event.target.checked)}
+            />
+            <span>
+              Add speaker labels
+              <span className="block text-xs text-muted-foreground">
+                Sends a copy of this recording to pyannoteAI after you stop.
+              </span>
+            </span>
+          </label>
+        )}
       </section>
 
       {transcript && (
@@ -262,6 +298,7 @@ function MeetingConversation({
           <p className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap">{transcript}</p>
         </details>
       )}
+      <SpeakerLabels feature={speakerLabels} />
 
       <div className="w-full max-w-4xl flex-1 overflow-y-auto px-4 py-2">
         {messages.length === 0 && !asking ? (
