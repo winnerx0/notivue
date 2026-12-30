@@ -43,13 +43,6 @@
       "when": 1798596829521,
       "tag": "0005_transcription_segments",
       "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1798597864947,
-      "tag": "0006_diarization_recordings",
-      "breakpoints": true
     }
   ]
 }
