@@ -3,6 +3,7 @@ import { relations, type InferSelectModel } from "drizzle-orm";
 import {
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -51,6 +52,18 @@ export const transcript = pgTable("transcript", {
     onDelete: "cascade",
   }),
 });
+
+export const transcriptionSegment = pgTable(
+  "transcription_segment",
+  {
+    meetingId: uuid("meeting_id")
+      .notNull()
+      .references(() => meeting.id, { onDelete: "cascade" }),
+    segmentId: uuid("segment_id").notNull(),
+    content: text("content").notNull(),
+  },
+  (segment) => [primaryKey({ columns: [segment.meetingId, segment.segmentId] })]
+);
 
 export type Meeting = InferSelectModel<typeof meeting>;
 

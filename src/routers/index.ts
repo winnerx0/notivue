@@ -1,93 +1,97 @@
-import {
-  meeting,
-  transcript,
-  type Meeting,
-  type Message,
-} from "@/db/schema/meeting";
+import { meeting, transcript } from "@/db/schema/meeting";
 import { protectedProcedure, publicProcedure, router } from "../lib/trpc";
-import z from "zod";
+import { z } from "zod";
 import { db } from "@/db";
 import { user } from "@/db/schema/auth";
-import { desc, eq, sql } from "drizzle-orm";
-import { authClient } from "@/lib/auth-client";
+import { desc, eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { findOwnedMeeting, meetingIdSchema, ownedMeeting } from "@/lib/meeting-access";
 
 export const appRouter = router({
-  getUser: publicProcedure.query(async ({ ctx }) => {
-    return await db.query.user.findFirst({
-      where: (u, {eq}) => eq(u.id, ctx.session?.user.id!)
-    })
-  }),
-  editUserData: publicProcedure
-    .input(
-      z.object({
-        username: z.string(),
-        email: z.string(),
-      })
-    )
+  getUser: protectedProcedure.query(({ ctx }) =>
+    db.query.user.findFirst({ where: eq(user.id, ctx.session.user.id) })
+  ),
+  editUserData: protectedProcedure
+    .input(z.object({
+      username: z.string().trim().min(1).max(255),
+      email: z.email().optional(),
+    }))
     .mutation(async ({ input, ctx }) => {
+      if (input.email !== undefined && input.email !== ctx.session.user.email) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Email changes are unavailable" });
+      }
       await db
         .update(user)
-        .set({ name: input.username, email: input.email })
-        .where(eq(user.id, ctx.session?.user.id!));
+        .set({
+          name: input.username,
+          updatedAt: new Date(),
+        })
+        .where(eq(user.id, ctx.session.user.id));
     }),
-  deleteUser: publicProcedure.mutation(async ({ ctx }) => {
-    await db.delete(user).where(eq(user.id, ctx.session?.user.id!));
+  deleteUser: protectedProcedure.mutation(async ({ ctx }) => {
+    await db.delete(user).where(eq(user.id, ctx.session.user.id));
     return "Deleted Successfully";
   }),
-  getMeetings: publicProcedure.query(async ({ ctx }) => {
-    const meetings = await db
+  getMeetings: protectedProcedure.query(({ ctx }) =>
+    db
       .select()
       .from(meeting)
-      .innerJoin(transcript, eq(meeting.id, transcript.meetingId))
-      .where(eq(meeting.userId, ctx.session?.user.id!))
-      .orderBy(desc(meeting.createdAt));
-    return meetings;
-  }),
-  getMessages: publicProcedure.input(z.string()).query(async ({ input }) => {
-    const messages = await db.query.message.findMany({
-      where: (msg, { eq }) => eq(msg.meetingId, input),
-      orderBy: (msg, { desc }) => desc(msg.createdAt),
+      .leftJoin(transcript, eq(meeting.id, transcript.meetingId))
+      .where(eq(meeting.userId, ctx.session.user.id))
+      .orderBy(desc(meeting.createdAt))
+  ),
+  getMessages: protectedProcedure.input(meetingIdSchema).query(async ({ input, ctx }) => {
+    await requireMeeting(input, ctx.session.user.id);
+    return db.query.message.findMany({
+      where: (message, { eq }) => eq(message.meetingId, input),
+      orderBy: (message, { desc }) => desc(message.createdAt),
     });
-    return messages as Message[];
   }),
-  createMeeting: publicProcedure
-    .input(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-      })
-    )
+  getTranscript: protectedProcedure.input(meetingIdSchema).query(async ({ input, ctx }) => {
+    await requireMeeting(input, ctx.session.user.id);
+    const result = await db.query.transcript.findFirst({
+      columns: { content: true },
+      where: eq(transcript.meetingId, input),
+    });
+    return result?.content ?? null;
+  }),
+  createMeeting: protectedProcedure
+    .input(z.object({
+      id: meetingIdSchema.optional(),
+      name: z.string().trim().min(1).max(255),
+    }))
     .mutation(async ({ input, ctx }) => {
-      const existingUser = await db
-        .select()
-        .from(user)
-        .where(sql`${user.email} = ${ctx.session!.user.email!}`);
-      await db
-        .insert(meeting)
-        .values({ id: input.id, name: input.name, userId: existingUser[0].id });
-      return {
-        message: "Created successfully"
-      };
+      const [created] = await db.insert(meeting).values({
+        id: input.id,
+        name: input.name,
+        userId: ctx.session.user.id,
+      }).returning({ id: meeting.id });
+      return { id: created.id, message: "Created successfully" };
     }),
+  deleteMeeting: protectedProcedure
+    .input(z.object({ meetingId: meetingIdSchema }))
+    .mutation(async ({ input, ctx }) => {
+      const [deleted] = await db
+        .delete(meeting)
+        .where(ownedMeeting(input.meetingId, ctx.session.user.id))
+        .returning({ id: meeting.id });
 
-  deleteMeeting: publicProcedure
-    .input(
-      z.object({
-        meetingId: z.string(),
-      })
-    )
-    .mutation(async ({ input }) => {
-      await db.delete(meeting).where(eq(meeting.id, input.meetingId));
+      if (!deleted) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Meeting not found" });
+      }
       return "Deleted Successfully";
     }),
-  healthCheck: publicProcedure.query(() => {
-    return "OK";
-  }),
-  privateData: protectedProcedure.query(({ ctx }) => {
-    return {
-      message: "This is private",
-      user: ctx.session.user,
-    };
-  }),
+  healthCheck: publicProcedure.query(() => "OK"),
+  privateData: protectedProcedure.query(({ ctx }) => ({
+    message: "This is private",
+    user: ctx.session.user,
+  })),
 });
+
+async function requireMeeting(meetingId: string, userId: string) {
+  if (!(await findOwnedMeeting(meetingId, userId))) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Meeting not found" });
+  }
+}
+
 export type AppRouter = typeof appRouter;

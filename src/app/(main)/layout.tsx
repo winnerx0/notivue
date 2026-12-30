@@ -1,11 +1,13 @@
 import Header from "@/components/header";
-import React from "react";
+import { getServerSession } from "@/lib/server-session";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 
-const MainLayout = ({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) => {
+export default async function MainLayout({ children }: Readonly<{ children: ReactNode }>) {
+  if (!(await getServerSession())) {
+    redirect("/login");
+  }
+
   return (
     <div>
       <Header />
@@ -14,6 +16,4 @@ const MainLayout = ({
       </div>
     </div>
   );
-};
-
-export default MainLayout;
+}

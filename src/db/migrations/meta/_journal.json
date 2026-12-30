@@ -36,6 +36,13 @@
       "when": 1757749241727,
       "tag": "0004_thankful_whiplash",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798596829521,
+      "tag": "0005_transcription_segments",
+      "breakpoints": true
     }
   ]
 }

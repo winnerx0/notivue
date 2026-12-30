@@ -1,26 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Button, buttonVariants } from "./ui/button";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { v4 as uuid } from "uuid";
-import { useMutation } from "@tanstack/react-query";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { trpc } from "@/utils/trpc";
-import { authClient } from "@/lib/auth-client";
 import Loading from "./loading";
 import {
   Card,
   CardAction,
-  CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -39,66 +27,45 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Input } from "./ui/input";
-import AIWaitingIndicator from "./ai-waiting-indicator";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const router = useRouter();
 
-  const [name, setName] = useState<string>("");
-
-  const { data, refetch, isLoading } = trpc.getMeetings.useQuery();
-
-  const meetingId = uuid();
-
-  const { mutateAsync: createMeeting, isPending : isCreating } = trpc.createMeeting.useMutation({
-    onMutate: () => {
-      router.push(`/meetings/${meetingId}`);
-    },
-    onSuccess: (e) => {
-      console.log(e.message);
-    },
+  const [name, setName] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const creating = useRef(false);
+  const utilities = trpc.useUtils();
+  const { data, isLoading, isError, refetch } = trpc.getMeetings.useQuery();
+  const { mutateAsync: createMeeting, isPending: isCreating } = trpc.createMeeting.useMutation();
+  const { mutate: deleteMeeting, isPending: isDeleting } = trpc.deleteMeeting.useMutation({
+    onSuccess: () => utilities.getMeetings.invalidate(),
+    onError: () => toast.error("Unable to delete the meeting. Please try again."),
   });
 
-  // Add delete mutation
-  const { mutate: deleteMeeting, isPending: isDeleting } =
-    trpc.deleteMeeting.useMutation({
-      onSuccess: () => {
-        // Refetch meetings after successful deletion
-        refetch();
-      },
-      onError: (error) => {
-        console.error("Failed to delete meeting:", error);
-      },
-    });
+  const handleCreateMeeting = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = name.trim();
+    if (!title || creating.current) return;
 
-  const { data: session, isPending } = authClient.useSession();
-
-  useEffect(() => {
-    if (!session && !isPending) {
-      router.push("/login");
-    }
-  }, [session, isPending]);
-
-  const handleCreateMeeting = async () => {
+    creating.current = true;
     try {
-      const id = uuid();
-      await createMeeting({ id, name });
+      const { id } = await createMeeting({ name: title });
+      setCreateOpen(false);
+      setName("");
+      void utilities.getMeetings.invalidate();
       router.push(`/meetings/${id}`);
-    } catch (error) {
-      console.error("Failed to create meeting:", error);
+    } catch {
+      toast.error("Unable to create the meeting. Please try again.");
+    } finally {
+      creating.current = false;
     }
-  };
-
-  const handleDeleteMeeting = (meetingId: string, e: React.MouseEvent) => {
-    // Prevent card navigation
-    e.stopPropagation();
-    deleteMeeting({ meetingId });
   };
 
   return (
     <div className="flex flex-col w-full h-[calc(100dvh-120px)]">
       <div className="flex items-center justify-between mb-4">
-        <AlertDialog>
+        <AlertDialog open={createOpen} onOpenChange={setCreateOpen}>
           <AlertDialogTrigger
             className={buttonVariants({
               className: "flex items-center justify-between",
@@ -108,32 +75,39 @@ const Dashboard = () => {
             <PlusIcon />
             <p>Create Meeting</p>
           </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Meeting Title</AlertDialogTitle>
-              <Input
-                placeholder="Enter meeting title"
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleCreateMeeting()}
-              />
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleCreateMeeting}
-                disabled={!name || isCreating}
-              >
-                Continue
-              </AlertDialogAction>
-            </AlertDialogFooter>
+          <AlertDialogContent aria-describedby={undefined}>
+            <form onSubmit={handleCreateMeeting} className="space-y-4">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Meeting Title</AlertDialogTitle>
+                <Input
+                  aria-label="Meeting title"
+                  placeholder="Enter meeting title"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={255}
+                  required
+                />
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={isCreating}>Cancel</AlertDialogCancel>
+                <Button type="submit" disabled={!name.trim() || isCreating}>
+                  {isCreating ? "Creating…" : "Continue"}
+                </Button>
+              </AlertDialogFooter>
+            </form>
           </AlertDialogContent>
         </AlertDialog>
       </div>
       <div className="flex flex-col gap-4 h-full">
         <h2 className="font-semibold text-xl">Previous Meetings</h2>
         <>
-          {isPending && isLoading ? (
+          {isLoading ? (
             <Loading />
+          ) : isError ? (
+            <div role="alert" className="flex items-center gap-3">
+              <p>Unable to load your meetings.</p>
+              <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+            </div>
           ) : data && data.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-4">
               <h1 className="text-xl font-semibold">No Meetings Created</h1>
@@ -141,64 +115,54 @@ const Dashboard = () => {
             </div>
           ) : (
             <section className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {data &&
-                data.map((m) => (
-                  <Card
-                    key={m.meeting.id}
-                    onClick={() => router.push(`/meetings/${m.meeting.id}`)}
-                  >
+              {data?.map(({ meeting, transcript }) => {
+                const words = transcript?.content.trim().match(/\S+/g)?.length ?? 0;
+                return (
+                  <Card key={meeting.id} className="relative">
                     <CardHeader>
-                      <CardTitle>{m.meeting.name}</CardTitle>
+                      <CardTitle>
+                        <Link
+                          href={`/meetings/${meeting.id}`}
+                          className="after:absolute after:inset-0"
+                        >
+                          {meeting.name}
+                        </Link>
+                      </CardTitle>
                       <CardAction>
-                        {m.transcript.content.split(" ").length} words
+                        {words > 0 ? `${words} ${words === 1 ? "word" : "words"}` : "No transcript"}
                       </CardAction>
                     </CardHeader>
                     <CardFooter className="flex items-center justify-between">
-                      <p>
-                        {formatRelative(
-                          new Date(m.meeting.createdAt),
-                          new Date()
-                        )}
-                      </p>
-                      <div
-                        className="flex gap-2"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <p>{formatRelative(new Date(meeting.createdAt), new Date())}</p>
+                      <div className="flex gap-2">
                         <ChevronRight size={20} />
-
                         <AlertDialog>
                           <AlertDialogTrigger
-                            onClick={(e) => e.stopPropagation()}
+                            className="relative z-10"
+                            aria-label={`Delete ${meeting.name}`}
                             disabled={isDeleting}
                           >
                             <TrashIcon
                               size={20}
-                              className={`text-destructive ${
-                                isDeleting ? "opacity-50" : ""
-                              }`}
+                              className={`text-destructive ${isDeleting ? "opacity-50" : ""}`}
                             />
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>
-                                Are you absolutely sure?
-                              </AlertDialogTitle>
+                              <AlertDialogTitle>Delete this meeting?</AlertDialogTitle>
                               <AlertDialogDescription>
-                                This action cannot be undone. This will
-                                permanently delete the meeting "{m.meeting.name}
-                                " and remove all its data from our servers.
+                                This will permanently delete {meeting.name}, its transcript,
+                                and its chat history.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
-                                onClick={(e) =>
-                                  handleDeleteMeeting(m.meeting.id, e)
-                                }
+                                onClick={() => deleteMeeting({ meetingId: meeting.id })}
                                 disabled={isDeleting}
                                 className="bg-destructive text-white hover:bg-destructive/90"
                               >
-                                {isDeleting ? "Deleting..." : "Delete Meeting"}
+                                {isDeleting ? "Deleting…" : "Delete Meeting"}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -206,7 +170,8 @@ const Dashboard = () => {
                       </div>
                     </CardFooter>
                   </Card>
-                ))}
+                );
+              })}
             </section>
           )}
         </>

@@ -24,16 +24,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { trpc } from "@/utils/trpc";
-import { authClient } from "@/lib/auth-client";
-import type { User } from "better-auth";
 import Loading from "./loading";
 import { toast } from "sonner";
 
 export default function AccountSettings() {
-  const { mutateAsync: editUserData, isPending: isUpdating } =
+  const utilities = trpc.useUtils();
+  const { mutate: editUserData, isPending: isUpdating } =
     trpc.editUserData.useMutation({
       onSuccess: () => {
         toast.success("Profile updated successfully!");
+        return utilities.getUser.invalidate();
       },
       onError: (error) => {
         toast.error("Failed to update profile: " + error.message);
@@ -54,66 +54,20 @@ export default function AccountSettings() {
 
   const { data: userData, isLoading } = trpc.getUser.useQuery();
 
-  const [form, setForm] = useState<{
-    username: string;
-    email: string;
-  }>({
-    username: "",
-    email: "",
-  });
+  const [username, setUsername] = useState("");
 
-  // Initialize form with user data when it loads
   useEffect(() => {
-    if (userData) {
-      setForm({
-        username: userData.name || "",
-        email: userData.email || "",
-      });
-    }
+    if (userData) setUsername(userData.name);
   }, [userData]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Basic validation
-    if (!form.username.trim() || !form.email.trim()) {
-      toast.error("Please fill in all fields");
-      return;
-    }
-
-    try {
-      await editUserData({
-        username: form.username.trim(),
-        email: form.email.trim(),
-      });
-    } catch (error) {
-      console.error("Update failed:", error);
-    }
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = username.trim();
+    if (!name) return;
+    editUserData({ username: name });
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleCancel = () => {
-    // Reset form to original user data
-    if (userData) {
-      setForm({
-        username: userData.name || "",
-        email: userData.email || "",
-      });
-    }
-  };
-
-  const handleDeleteAccount = () => {
-    deleteUser();
-  };
-
-  // Check if form has changes
-  const hasChanges =
-    userData &&
-    (form.username !== (userData.name || "") ||
-      form.email !== (userData.email || ""));
+  const hasChanges = userData && username.trim() !== userData.name;
 
   return (
     <div className="container mx-auto max-w-lg p-6 space-y-6 h-[calc(100dvh-64px)]">
@@ -126,7 +80,7 @@ export default function AccountSettings() {
             <CardHeader>
               <CardTitle className="text-lg font-semibold">Profile</CardTitle>
               <CardDescription>
-                Update your username and email associated with your account.
+                Update the username shown on your account.
               </CardDescription>
             </CardHeader>
             <Separator />
@@ -137,8 +91,9 @@ export default function AccountSettings() {
                   <Input
                     id="username"
                     name="username"
-                    value={form.username}
-                    onChange={handleChange}
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    maxLength={255}
                     placeholder="Enter your username"
                     disabled={isUpdating}
                     required
@@ -150,24 +105,13 @@ export default function AccountSettings() {
                     id="email"
                     name="email"
                     type="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    placeholder="Enter your email"
-                    disabled={isUpdating}
-                    required
+                    value={userData?.email ?? ""}
+                    readOnly
                   />
                 </div>
               </CardContent>
               <CardFooter className="flex justify-end gap-2 mt-4">
-                {/* <Button
-                  variant="outline"
-                  type="button"
-                  onClick={handleCancel}
-                  disabled={isUpdating || !hasChanges}
-                >
-                  Cancel
-                </Button> */}
-                <Button type="submit" disabled={isUpdating || !hasChanges}>
+                <Button type="submit" disabled={isUpdating || !hasChanges || !username.trim()}>
                   {isUpdating ? "Saving..." : "Save Changes"}
                 </Button>
               </CardFooter>
@@ -205,7 +149,7 @@ export default function AccountSettings() {
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
-                      onClick={handleDeleteAccount}
+                      onClick={() => deleteUser()}
                       className="bg-destructive text-white hover:bg-destructive/90"
                     >
                       Delete Account
