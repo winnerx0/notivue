@@ -1,6 +1,6 @@
 "use client";
 
-import { BotIcon, PlayIcon, SendIcon, StopCircleIcon, UserIcon } from "lucide-react";
+import { ArrowUp, AudioLines, FileText, MessageCircle, Mic, Sparkles, Square, User } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
@@ -109,7 +109,8 @@ function MeetingConversation({
   const capture = useRef<MeetingCapture | null>(null);
   const startRequest = useRef<AbortController | null>(null);
   const mounted = useRef(false);
-  const messagesEnd = useRef<HTMLDivElement>(null);
+  const chatScroll = useRef<HTMLDivElement>(null);
+  const transcriptScroll = useRef<HTMLDivElement>(null);
   const { messages, sendMessage, status, error, clearError } = useChat({
     id: meetingId,
     messages: initialMessages,
@@ -150,8 +151,16 @@ function MeetingConversation({
   }, [recordingStatus]);
 
   useEffect(() => {
-    messagesEnd.current?.scrollIntoView({ behavior: "smooth" });
+    const scroller = chatScroll.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [messages]);
+
+  useEffect(() => {
+    const scroller = transcriptScroll.current;
+    if (recording && scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 160) {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  }, [recording, transcript]);
 
   async function finishRecording(activeCapture: MeetingCapture) {
     if (mounted.current) setRecordingStatus("finishing");
@@ -228,111 +237,156 @@ function MeetingConversation({
   }
 
   const recordingLabel = {
-    idle: "Start recording",
+    idle: "Ready to record",
     starting: "Connecting to microphone…",
-    recording: "Recording…",
+    recording: "Recording",
     finishing: "Finishing transcription…",
+  }[recordingStatus];
+  const recordingAction = {
+    idle: "Start recording",
+    starting: "Connecting…",
+    recording: "Stop recording",
+    finishing: "Finishing…",
   }[recordingStatus];
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center gap-4 py-4">
-      <section className="w-full max-w-md">
-        <div className="relative flex h-10 items-center gap-2 rounded-full border bg-background px-4">
-          <span className="text-sm" role="status">{recordingLabel}</span>
-          <span className="font-semibold">{formatTime(meetingLength)}</span>
-          <Button
-            type="button"
-            className="absolute right-2 h-9 w-9 rounded-full"
-            variant="ghost"
-            aria-label={recording ? "Stop recording" : "Start recording"}
-            disabled={recordingStatus === "starting" || recordingStatus === "finishing"}
-            onClick={() => void toggleRecording()}
-          >
-            {recording ? <StopCircleIcon className="text-red-500" /> : <PlayIcon />}
-          </Button>
-        </div>
-        {recordingError && (
-          <p className="mt-2 px-2 text-sm text-destructive" role="alert">{recordingError}</p>
-        )}
-      </section>
-
-      {transcript && (
-        <details className="w-full max-w-4xl rounded-lg border px-4 py-2 text-sm">
-          <summary className="cursor-pointer font-medium">Meeting transcript</summary>
-          <p className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap">{transcript}</p>
-        </details>
-      )}
-
-      <div className="w-full max-w-4xl flex-1 overflow-y-auto px-4 py-2">
-        {messages.length === 0 && !asking ? (
-          <div className="flex h-full min-h-24 flex-col items-center justify-center text-muted-foreground">
-            <p className="mb-2 text-lg font-medium">Ready to help with your meeting</p>
-            <p className="text-center text-sm">
-              {canAsk ? "Ask a question about your meeting." : "Start recording to create a transcript."}
-            </p>
+    <div className="grid gap-4 lg:h-[max(36rem,calc(100dvh-13rem))] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4">
+        <section aria-labelledby="recording-heading" className="flex shrink-0 flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Mic aria-hidden="true" className="size-[19px]" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="recording-heading" className="font-semibold tracking-tight">Recording</h2>
+              <p role="status" className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                {recording && <span className="size-2 shrink-0 rounded-full bg-primary motion-safe:animate-pulse" />}
+                {recordingLabel}
+              </p>
+            </div>
           </div>
-        ) : (
-          <div className="space-y-6">
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              return (
-                <div key={message.id} className={`flex gap-4 ${isUser ? "justify-end" : "justify-start"}`}>
-                  {!isUser && (
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-border">
-                      <BotIcon aria-label="Meeting assistant" className="size-4" />
-                    </div>
-                  )}
-                  <div className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 ${isUser ? "bg-primary text-primary-foreground" : "border bg-background shadow-sm"}`}>
-                    {message.parts.map((part, index) =>
-                      part.type === "text" ? <span key={index}>{part.text}</span> : null
-                    )}
-                  </div>
-                  {isUser && (
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                      {userImage ? (
-                        <Image src={userImage} alt={userName} width={32} height={32} className="rounded-full" />
-                      ) : (
-                        <UserIcon aria-label={userName} className="size-4" />
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {status === "submitted" && <AIWaitingIndicator />}
-            <div ref={messagesEnd} />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <span className="font-mono text-xl tracking-tight tabular-nums" aria-label="Recording duration">
+              {formatTime(meetingLength)}
+            </span>
+            <Button
+              type="button"
+              className="h-11 rounded-xl"
+              variant={recording ? "outline" : "default"}
+              disabled={recordingStatus === "starting" || recordingStatus === "finishing"}
+              onClick={() => void toggleRecording()}
+            >
+              {recording ? <Square aria-hidden="true" className="size-4 fill-current text-primary" /> : <Mic aria-hidden="true" className="size-4" />}
+              {recordingAction}
+            </Button>
           </div>
-        )}
+
+          {recordingError && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{recordingError}</p>}
+        </section>
+
+        <section aria-labelledby="transcript-heading" className="flex min-h-40 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">
+          <div className="flex shrink-0 items-center gap-2.5 border-b px-4 py-3.5 sm:px-5">
+            <FileText aria-hidden="true" className="size-[18px] text-primary" />
+            <h2 id="transcript-heading" className="font-semibold tracking-tight">Transcript</h2>
+            {recording && <span className="ml-auto text-xs font-medium text-primary">Live</span>}
+          </div>
+          {transcript ? (
+            <div ref={transcriptScroll} className="max-h-72 min-h-0 overflow-y-auto px-4 py-4 sm:px-5 lg:max-h-none">
+              <div className="space-y-3 text-sm leading-relaxed wrap-break-word">
+                {transcript.split("\n").filter(Boolean).map((line, index) => <p key={index}>{line}</p>)}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center gap-2.5 px-4 py-5 text-sm text-muted-foreground sm:px-5">
+              <AudioLines aria-hidden="true" className="size-5 shrink-0 text-primary" />
+              <p>{recording ? "Listening for speech…" : "Your transcript will appear here as you speak."}</p>
+            </div>
+          )}
+        </section>
       </div>
 
-      <form onSubmit={submitQuestion} className="w-full max-w-4xl rounded-2xl border bg-background p-3 shadow-sm">
-        {(error || questionError) && (
-          <p className="mb-2 text-sm text-destructive" role="alert">
-            {questionError || "Could not answer this question. Please try again."}
-          </p>
-        )}
-        <div className="flex items-center gap-2">
-          <textarea
-            aria-label="Question about the meeting"
-            placeholder="Ask a question about the meeting…"
-            className="h-12 min-w-0 flex-1 resize-none bg-transparent text-sm outline-none"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            maxLength={questionLimit}
-            disabled={!canAsk}
-          />
-          <Button type="submit" aria-label="Send question" disabled={!canAsk || !input.trim()}>
-            <SendIcon className="size-4" />
-          </Button>
+      <section aria-labelledby="chat-heading" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card">
+        <div className="flex shrink-0 items-center gap-2.5 border-b px-4 py-3.5 sm:px-5">
+          <MessageCircle aria-hidden="true" className="size-[18px] text-primary" />
+          <h2 id="chat-heading" className="font-semibold tracking-tight">Meeting Q&A</h2>
         </div>
-        <p className="text-xs text-muted-foreground">{questionLimit - input.length} characters remaining</p>
-      </form>
+        <div ref={chatScroll} className="min-h-44 flex-1 overflow-y-auto px-4 py-4 sm:px-5 max-lg:max-h-[26rem]">
+          {messages.length === 0 && !asking ? (
+            <div className="flex h-full min-h-40 flex-col items-center justify-center px-2 py-4 text-center">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Sparkles aria-hidden="true" className="size-5" />
+              </span>
+              <p className="mt-3 font-semibold tracking-tight">Ask about your meeting</p>
+              <p className="mt-1 max-w-64 text-sm leading-relaxed text-muted-foreground">
+                {canAsk ? "Ask about a decision, an action item, or a detail from the discussion." : "Start recording to create a transcript for your questions."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {messages.map((message) => {
+                const isUser = message.role === "user";
+                return (
+                  <div key={message.id} className={`flex items-start gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
+                    {!isUser && (
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Sparkles aria-label="Meeting assistant" className="size-4" />
+                      </span>
+                    )}
+                    <div className={`min-w-0 max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word ${isUser ? "rounded-tr-sm bg-primary/10" : "rounded-tl-sm border bg-background"}`}>
+                      {message.parts.map((part, index) =>
+                        part.type === "text" ? <span key={index}>{part.text}</span> : null
+                      )}
+                    </div>
+                    {isUser && (
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                        {userImage ? (
+                          <Image src={userImage} alt={userName} width={32} height={32} className="size-8 rounded-full object-cover" />
+                        ) : (
+                          <User aria-label={userName} className="size-4" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+              {status === "submitted" && <AIWaitingIndicator />}
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={submitQuestion} className="shrink-0 space-y-2 border-t bg-background/55 p-3 sm:p-4">
+          {(error || questionError) && (
+            <p className="text-sm text-destructive" role="alert">
+              {questionError || "Could not answer this question. Please try again."}
+            </p>
+          )}
+          <div className="flex items-end gap-2 rounded-xl border bg-card px-2.5 py-2 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+            <textarea
+              aria-label="Question about the meeting"
+              placeholder={canAsk ? "Ask a question about the meeting…" : asking ? "Preparing an answer…" : "Record a transcript to ask a question"}
+              className="min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground"
+              rows={2}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              maxLength={questionLimit}
+              disabled={!canAsk}
+            />
+            <Button type="submit" size="icon" className="size-11 rounded-lg" aria-label="Send question" disabled={!canAsk || !input.trim()}>
+              <ArrowUp aria-hidden="true" className="size-4" />
+            </Button>
+          </div>
+          {input.length > 0 && (
+            <p className="text-right text-xs tabular-nums text-muted-foreground">{input.length}/{questionLimit}</p>
+          )}
+        </form>
+      </section>
     </div>
   );
 }

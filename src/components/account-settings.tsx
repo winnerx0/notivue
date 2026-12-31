@@ -70,12 +70,12 @@ export default function AccountSettings() {
   const hasChanges = userData && username.trim() !== userData.name;
 
   return (
-    <div className="container mx-auto max-w-lg p-6 space-y-6 h-[calc(100dvh-64px)]">
+    <div className="mx-auto max-w-2xl space-y-6 py-8 sm:py-12">
+      <h1 className="text-4xl font-semibold tracking-tight">Account settings</h1>
       {isLoading ? (
         <Loading />
       ) : (
-        <section className="flex flex-col gap-2 h-full items-center justify-center w-full">
-          {/* Account Info */}
+        <section className="space-y-4">
           <Card className="border border-border shadow-sm rounded-xl w-full">
             <CardHeader>
               <CardTitle className="text-lg font-semibold">Profile</CardTitle>
@@ -118,15 +118,13 @@ export default function AccountSettings() {
             </form>
           </Card>
 
-          {/* Danger Zone */}
-          <Card className="border border-destructive/40 bg-destructive/5 rounded-xl w-full">
+          <Card className="border-destructive/25 bg-card">
             <CardHeader>
               <CardTitle className="text-destructive text-lg">
-                Danger Zone
+                Delete account
               </CardTitle>
               <CardDescription className="text-muted-foreground">
-                Once you delete your account, there is no going back. Please be
-                certain.
+                Permanently delete your account, meetings, transcripts, and chat history.
               </CardDescription>
             </CardHeader>
             <CardFooter>
@@ -134,7 +132,7 @@ export default function AccountSettings() {
                 <AlertDialogTrigger asChild>
                   <Button
                     variant="destructive"
-                    className="w-full text-white"
+                    className="text-white"
                     disabled={isDeleting}
                   >
                     {isDeleting ? "Deleting..." : "Delete Account"}
@@ -143,7 +141,7 @@ export default function AccountSettings() {
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
-                      Are you absolutely sure?
+                      Delete your account?
                     </AlertDialogTitle>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

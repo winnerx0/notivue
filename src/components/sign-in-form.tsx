@@ -10,8 +10,6 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { useRouter } from "next/navigation";
 import { FcGoogle } from "react-icons/fc";
-import { useQuery } from "@tanstack/react-query";
-import { trpc } from "@/utils/trpc";
 import Link from "next/link";
 
 export default function SignInForm({}: {}) {
@@ -53,8 +51,8 @@ export default function SignInForm({}: {}) {
   }
 
   return (
-    <div className="mx-auto w-full mt-10 max-w-md p-6">
-      <h1 className="mb-6 text-center text-3xl font-bold">Welcome Back</h1>
+    <div className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-sm sm:p-9">
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Sign in</h1>
 
       <form
         onSubmit={(e) => {
@@ -70,9 +68,11 @@ export default function SignInForm({}: {}) {
               <div className="space-y-2">
                 <Label htmlFor={field.name}>Email</Label>
                 <Input
+                  className="h-11 rounded-lg"
                   id={field.name}
                   name={field.name}
                   type="email"
+                  autoComplete="email"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -93,9 +93,11 @@ export default function SignInForm({}: {}) {
               <div className="space-y-2">
                 <Label htmlFor={field.name}>Password</Label>
                 <Input
+                  className="h-11 rounded-lg"
                   id={field.name}
                   name={field.name}
                   type="password"
+                  autoComplete="current-password"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -114,7 +116,7 @@ export default function SignInForm({}: {}) {
           {(state) => (
             <Button
               type="submit"
-              className="w-full"
+              className="h-11 w-full rounded-xl"
               disabled={!state.canSubmit || state.isSubmitting}
             >
               {state.isSubmitting ? "Submitting..." : "Sign In"}
@@ -122,13 +124,14 @@ export default function SignInForm({}: {}) {
           )}
         </form.Subscribe>
       </form>
-      <div className="flex justify-center items-center gap-2 mt-4">
-        <hr className="w-full border" />
-        <p>or</p>
-        <hr className="w-full border" />
+      <div className="mt-5 flex items-center gap-3 text-xs text-muted-foreground">
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        <span>or</span>
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>
       <Button
-        className="w-full mt-4"
+        variant="outline"
+        className="mt-4 h-11 w-full rounded-xl"
         onClick={async () =>
           await authClient.signIn.social({
             provider: "google",
@@ -139,8 +142,8 @@ export default function SignInForm({}: {}) {
         <FcGoogle /> Sign in with Google
       </Button>
 
-      <div className="mt-4 text-center">
-        <Link href={"/register"} className="text-primary hover:text-primary/80">
+      <div className="mt-5 text-center text-sm">
+        <Link href={"/register"} className="rounded-sm font-medium text-primary hover:underline">
           Need an account? Sign Up
         </Link>
       </div>

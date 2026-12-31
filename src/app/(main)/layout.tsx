@@ -11,9 +11,9 @@ export default async function MainLayout({ children }: Readonly<{ children: Reac
   return (
     <div>
       <Header />
-      <div className="mx-auto w-full max-w-screen-xl h-[calc(100dvh-64px)]">
+      <main className="mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[76rem] px-5 sm:px-8">
         {children}
-      </div>
+      </main>
     </div>
   );
 }

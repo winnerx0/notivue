@@ -1,25 +1,15 @@
-import { BotIcon } from "lucide-react";
+import { LoaderCircle, Sparkles } from "lucide-react";
 
-const AIWaitingIndicator = () => {
+export default function AIWaitingIndicator() {
   return (
-    <div className="flex gap-4 justify-start">
-      <div className="flex-shrink-0">
-        <div className="w-8 h-8 bg-border rounded-full flex items-center justify-center">
-          <BotIcon className="w-4 h-4 text-primary" />
-        </div>
-      </div>
-      <div className="max-w-[70%] rounded-2xl px-4 py-3 bg-background border shadow-sm">
-        <div className="flex items-center gap-1">
-          <div className="flex space-x-1">
-            <div className="w-2 h-2 bg-gray-400 rounded-full animate-pulse"></div>
-            <div className="w-2 h-2 bg-gray-400 rounded-full animate-pulse delay-100"></div>
-            <div className="w-2 h-2 bg-gray-400 rounded-full animate-pulse delay-200"></div>
-          </div>
-          <span className="text-sm text-gray-500 ml-2">AI is thinking...</span>
-        </div>
+    <div role="status" className="flex items-start gap-2.5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <Sparkles aria-hidden="true" className="size-4" />
+      </span>
+      <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border bg-background px-3.5 py-2.5 text-sm text-muted-foreground">
+        <LoaderCircle aria-hidden="true" className="size-4 text-primary motion-safe:animate-spin" />
+        Preparing an answer…
       </div>
     </div>
   );
-};
-
-export default AIWaitingIndicator
+}

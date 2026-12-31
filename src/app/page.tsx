@@ -1,380 +1,131 @@
 "use client";
+
+import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
-import Link from "next/link";
 import {
   ArrowRight,
-  Mic,
+  AudioLines,
   FileText,
-  CheckCircle,
-  MessageSquare,
-  Brain,
-  Play,
-  Square,
+  MessageCircle,
+  Mic,
+  Sparkles,
 } from "lucide-react";
-import Header from "@/components/header";
+import Link from "next/link";
+
+const features = [
+  {
+    icon: Mic,
+    title: "Record in your browser",
+    description: "Start a meeting in Notivue and capture the conversation from your microphone.",
+  },
+  {
+    icon: FileText,
+    title: "Follow the live transcript",
+    description: "Watch the conversation turn into text as people speak. Reopen the transcript anytime.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Ask about the meeting",
+    description: "Find a decision, pull out action items, or ask a follow-up using the saved transcript.",
+  },
+];
+
+const waveform = [15, 23, 35, 19, 31, 43, 23, 13, 25, 39, 49, 33, 20, 28, 42, 30, 17, 24, 37, 29, 13, 22, 34, 19, 26, 14];
+
+function MeetingPreview() {
+  return (
+    <figure className="relative isolate rounded-[1.9rem] border border-primary/15 bg-primary/[0.055] p-3 sm:p-5">
+      <figcaption className="sr-only">Example meeting in Notivue</figcaption>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(ellipse_at_top_right,var(--color-primary),transparent_68%)] opacity-[0.075]" />
+      <div className="overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_20px_50px_-30px_rgb(42_22_13/0.4)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4 sm:px-6">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Example meeting</p>
+            <p className="mt-1 text-lg font-semibold tracking-tight">Weekly team sync</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+            <span className="size-1.5 rounded-full bg-current" />
+            Recording
+          </span>
+        </div>
+
+        <div className="space-y-4 p-4 sm:p-6">
+          <div className="rounded-2xl border bg-background px-4 py-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <AudioLines aria-hidden="true" className="size-4 text-primary" /> Live transcript
+              </span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">04:38</span>
+            </div>
+            <div aria-hidden="true" className="my-3 flex h-12 items-center gap-[3px] overflow-hidden sm:gap-1">
+              {waveform.map((height, index) => (
+                <span
+                  key={index}
+                  style={{ height: `${height}px` }}
+                  className="min-w-0 flex-1 rounded-full bg-primary/45 nth-[4n]:bg-primary/90"
+                />
+              ))}
+            </div>
+            <p className="border-t pt-3 text-sm leading-relaxed text-muted-foreground">
+              We’re keeping Friday’s launch. Maya will share the final checklist on Thursday.
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-muted/55 px-4 py-3.5 text-sm">
+            <p className="font-medium">What did we decide about launch?</p>
+            <div className="mt-2 flex gap-2 leading-relaxed text-muted-foreground">
+              <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+              <p>The launch stays on Friday. Maya will send the checklist on Thursday.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  );
+}
 
 export default function HomePage() {
   const { data: session } = authClient.useSession();
 
   return (
     <>
-      <Header />
-      <div className="min-h-screen bg-background">
-        {/* Hero Section */}
-        <section className="relative">
-          <div className="absolute inset-0" />
-          <div className="relative  mx-auto px-4 py-20 lg:py-32">
-            <div className="max-w-4xl mx-auto text-center">
-              <div className="inline-flex items-center rounded-full border bg-white/50 backdrop-blur-sm px-4 py-2 text-sm text-muted-foreground dark:bg-card/50 mb-8">
-                <Mic className="mr-2 h-4 w-4" />
-                <span>Record meetings and chat with AI about them</span>
-              </div>
-
-              <h1 className="text-4xl lg:text-6xl font-bold bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 dark:from-white dark:via-slate-100 dark:to-slate-200 bg-clip-text text-transparent mb-6">
-                Record meetings,
-                <br />
-                <span className="text-primary">chat with AI</span>
-              </h1>
-
-              <p className="text-xl lg:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto leading-relaxed">
-                Use Notivue to record your meetings directly in the app, then
-                chat with an AI that understands everything that was discussed.
-                Get instant answers about decisions, action items, and key
-                topics.
-              </p>
-
-              {/* Simple Demo Preview */}
-              {/* <div className="bg-card rounded-xl shadow-lg border p-6 mb-12 max-w-2xl mx-auto text-left">
-                <div className="flex items-center mb-4">
-                  <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-                  <span className="text-sm font-medium text-muted-foreground">
-                    "Weekly Team Sync" - 45 min recording completed
-                  </span>
-                </div>
-                <div className="space-y-3 text-sm">
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <div className="text-sm text-muted-foreground mb-2">
-                      <MessageSquare className="w-4 h-4 inline mr-1" />
-                      You: "What were the main decisions made in this meeting?"
-                    </div>
-                  </div>
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <div className="text-sm text-foreground">
-                      <Brain className="w-4 h-4 inline mr-1 text-primary" />
-                      <strong>AI:</strong> The main decisions were:
-                      <br />• Launch the new feature next Friday
-                      <br />• Increase marketing budget by $5,000
-                      <br />• Schedule weekly client check-ins
-                    </div>
-                  </div>
-                </div>
-              </div> */}
-
-              <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-                {session ? (
-                  <Button size="lg" className="text-lg px-8 py-3" asChild>
-                    <Link href="/dashboard">
-                      Go to Dashboard
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </Link>
-                  </Button>
-                ) : (
-                  <>
-                    <Button size="lg" className="text-lg px-8 py-3" asChild>
-                      <Link href="/register">
-                        Start Recording Free
-                        <ArrowRight className="ml-2 h-5 w-5" />
-                      </Link>
-                    </Button>
-                    <Button
-                      size="lg"
-                      variant="outline"
-                      className="text-lg px-8 py-3"
-                      asChild
-                    >
-                      <Link href="/login">Sign In</Link>
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Problem Section */}
-        <section className="py-20 bg-background">
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto">
-              <h2 className="text-3xl font-bold text-foreground mb-12 text-center">
-                Never lose track of what was discussed
-              </h2>
-              <div className="grid md:grid-cols-3 gap-8">
-                <div className="text-center">
-                  <div className="text-4xl mb-4">📝</div>
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    Taking notes distracts from the conversation
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    You can't be fully present in the meeting when you're busy
-                    writing down what everyone is saying.
-                  </p>
-                </div>
-                <div className="text-center">
-                  <div className="text-4xl mb-4">❓</div>
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    "What did we decide again?"
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    Important decisions and action items get forgotten or
-                    misremembered after the meeting ends.
-                  </p>
-                </div>
-                <div className="text-center">
-                  <div className="text-4xl mb-4">🔍</div>
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    Finding specific information is hard
-                  </h3>
-                  <p className="text-muted-foreground text-sm">
-                    You remember discussing something important but can't
-                    remember the details or when it was mentioned.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features */}
-        <section className="py-24 bg-background">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-6">
-                How Notivue works
-              </h2>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                Record your meetings in the app, then chat with AI to get the
-                insights you need.
-              </p>
-            </div>
-
-            <div className="grid lg:grid-cols-3 gap-8 mb-16">
-              <Card className="border-0 shadow-sm hover:shadow-lg transition-shadow">
-                <CardHeader className="pb-4">
-                  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-                    <Mic className="h-6 w-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">Record In-App</CardTitle>
-                  <CardDescription>
-                    Start recording your meetings directly in Notivue
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      One-click recording start/stop
-                    </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      High-quality audio capture
-                    </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      Automatic transcription
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-
-              <Card className="border-0 shadow-sm hover:shadow-lg transition-shadow">
-                <CardHeader className="pb-4">
-                  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-4">
-                    <MessageSquare className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <CardTitle className="text-xl">
-                    Chat with Your Meeting
-                  </CardTitle>
-                  <CardDescription>
-                    Ask the AI questions about what was discussed
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      "Summarize the key points"
-                    </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      "What action items were mentioned?"
-                    </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      "Tell me about the budget discussion"
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-
-              <Card className="border-0 shadow-sm hover:shadow-lg transition-shadow">
-                <CardHeader className="pb-4">
-                  <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center mb-4">
-                    <Brain className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-                  </div>
-                  <CardTitle className="text-xl">Get Smart Answers</CardTitle>
-                  <CardDescription>
-                    AI understands context and provides relevant insights
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      Understands meeting context
-                    </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      Extracts key decisions
-                    </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="w-4 h-4 text-emerald-500 mr-2 mt-0.5 flex-shrink-0" />
-                      Identifies action items
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        {/* Use Cases */}
-        <section className="py-20 bg-background">
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto">
-              <h2 className="text-3xl font-bold text-foreground mb-12 text-center">
-                Perfect for any meeting
-              </h2>
-              <div className="grid md:grid-cols-2 gap-8">
-                <div className="bg-card p-6 rounded-lg shadow-sm">
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    Team Standups
-                  </h3>
-                  <p className="text-muted-foreground text-sm mb-4">
-                    Focus on the discussion, then ask the AI for a summary of
-                    updates and blockers.
-                  </p>
-                  <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded">
-                    <strong>Example:</strong> "What blockers were mentioned?" or
-                    "Who's working on what this week?"
-                  </div>
-                </div>
-                <div className="bg-card p-6 rounded-lg shadow-sm">
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    Client Meetings
-                  </h3>
-                  <p className="text-muted-foreground text-sm mb-4">
-                    Stay engaged with clients, then get AI summaries of
-                    requirements and feedback.
-                  </p>
-                  <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded">
-                    <strong>Example:</strong> "What features did the client
-                    request?" or "List their main concerns"
-                  </div>
-                </div>
-                <div className="bg-card p-6 rounded-lg shadow-sm">
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    Project Planning
-                  </h3>
-                  <p className="text-muted-foreground text-sm mb-4">
-                    Record planning sessions and ask the AI about timelines,
-                    responsibilities, and decisions.
-                  </p>
-                  <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded">
-                    <strong>Example:</strong> "What are the project milestones?"
-                    or "Who's responsible for each task?"
-                  </div>
-                </div>
-                <div className="bg-card p-6 rounded-lg shadow-sm">
-                  <h3 className="font-semibold text-lg mb-3 text-foreground">
-                    Brainstorming Sessions
-                  </h3>
-                  <p className="text-muted-foreground text-sm mb-4">
-                    Capture all the creative ideas, then have the AI organize
-                    and summarize them for you.
-                  </p>
-                  <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded">
-                    <strong>Example:</strong> "List all the ideas we discussed"
-                    or "Which solutions were most popular?"
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Simple CTA Section */}
-        {/* <section className="py-24 bg-primary">
-          <div className="container mx-auto px-4 text-center">
-            <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">
-              Start recording your meetings today
-            </h2>
-            <p className="text-xl text-white mb-8 max-w-2xl mx-auto">
-              Notivue is completely free. Create an account and start recording
-              your first meeting in seconds.
+      <Header publicView />
+      <main>
+        <section className="mx-auto grid max-w-[76rem] items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:py-24">
+          <div>
+            <h1 className="max-w-[15ch] text-[clamp(2.75rem,6.5vw,5rem)] leading-[1.02] font-semibold tracking-[-0.07em] text-balance">
+              Stay in the <span className="text-primary">conversation.</span>
+            </h1>
+            <p className="mt-6 max-w-[42ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Record meetings, follow the live transcript, and ask questions about decisions and next steps.
             </p>
+            <Button asChild size="lg" className="mt-8 h-12 rounded-xl px-5 text-sm">
+              <Link href={session ? "/dashboard" : "/register"}>
+                {session ? "Open your meetings" : "Create an account"}
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </Button>
+          </div>
+          <MeetingPreview />
+        </section>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
-              {!session ? (
-                <>
-                  <Button
-                    size="lg"
-                    // variant="secondary"
-                    className="text-lg px-8 py-3"
-                    asChild
-                  >
-                    <Link href="/register">
-                      Get Started Free
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="text-lg px-8 py-3 text-foreground border-white hover:bg-white hover:text-primary"
-                    asChild
-                  >
-                    <Link href="/login">Sign In</Link>
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="text-lg px-8 py-3 bg-white text-black"
-                  asChild
-                >
-                  <Link href="/dashboard">
-                    Go to Dashboard
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Link>
-                </Button>
-              )}
-            </div>
-
-            <div className="mt-8 text-primary-foreground/80 text-sm">
-              Always free • No limits • Start recording immediately
+        <section id="how-it-works" className="scroll-mt-24 border-y bg-card/55">
+          <div className="mx-auto max-w-[76rem] px-5 py-12 sm:px-8 sm:py-16">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">How Notivue works</h2>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
+              {features.map(({ icon: Icon, title, description }) => (
+                <article key={title} className="rounded-2xl border bg-card p-5 sm:p-6">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Icon aria-hidden="true" className="size-[19px]" />
+                  </span>
+                  <h3 className="mt-4 font-semibold tracking-tight">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </article>
+              ))}
             </div>
           </div>
-        </section> */}
-      </div>
+        </section>
+      </main>
     </>
   );
 }
