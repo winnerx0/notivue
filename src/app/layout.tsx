@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Notivue - AI Meeting Summarizer",
+  title: "Notivue | Meeting transcription and Q&A",
   description:
-    "Transform your meetings into actionable insights with AI-powered transcription, summaries, and action item extraction",
+    "Record meetings, follow the live transcript, and ask about decisions and next steps.",
 };
 
 export default function RootLayout({

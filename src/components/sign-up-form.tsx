@@ -54,8 +54,8 @@ export default function SignUpForm({}: {}) {
   }
 
   return (
-    <div className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-sm sm:p-9">
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Create an account</h1>
+    <div className="workspace-panel mx-auto w-full max-w-md p-5 sm:p-8">
+      <h1 className="mb-6 border-b pb-5 text-3xl font-semibold tracking-[-0.05em] sm:text-4xl">Create an account</h1>
 
       <form
         onSubmit={(e) => {
@@ -142,7 +142,7 @@ export default function SignUpForm({}: {}) {
           {(state) => (
             <Button
               type="submit"
-              className="h-11 w-full rounded-xl"
+              className="h-11 w-full rounded-lg"
               disabled={!state.canSubmit || state.isSubmitting}
             >
               {state.isSubmitting ? "Submitting..." : "Sign Up"}
@@ -158,7 +158,7 @@ export default function SignUpForm({}: {}) {
       </div>
       <Button
         variant="outline"
-        className="mt-4 h-11 w-full rounded-xl"
+        className="mt-4 h-11 w-full rounded-lg"
         onClick={async () =>
           await authClient.signIn.social({
             provider: "google",

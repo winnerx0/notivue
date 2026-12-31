@@ -54,12 +54,12 @@ function Meeting({ meetingId }: { meetingId: string }) {
   if (history.isPending || transcript.isPending ||
       (!history.isFetchedAfterMount && history.isFetching) ||
       (!transcript.isFetchedAfterMount && transcript.isFetching) || (isPending && !session)) {
-    return <Loading />;
+    return <Loading label="Loading your meeting" />;
   }
 
   if (history.data === undefined || transcript.data === undefined || !session) {
     return (
-      <div role="alert" className="mx-auto max-w-md py-8 text-center">
+      <div role="alert" className="workspace-panel mx-auto max-w-md px-5 py-8 text-center">
         <p>Could not open this meeting.</p>
         <Button
           variant="outline"
@@ -250,42 +250,43 @@ function MeetingConversation({
   }[recordingStatus];
 
   return (
-    <div className="grid gap-4 lg:h-[max(36rem,calc(100dvh-13rem))] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-      <div className="flex min-h-0 min-w-0 flex-col gap-4">
-        <section aria-labelledby="recording-heading" className="flex shrink-0 flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5">
+    <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-13rem))] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        <section aria-labelledby="recording-heading" className="relative isolate flex shrink-0 flex-col gap-4 overflow-hidden rounded-xl border border-[#343e45] bg-[#1d252b] p-4 text-[#f5f4ed] sm:p-5">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(rgb(255_255_255/0.18)_0.7px,transparent_0.7px)] [background-size:9px_9px] [mask-image:linear-gradient(270deg,black,transparent_65%)]" />
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md border border-white/20 bg-white/5 text-[#ff9a77]">
               <Mic aria-hidden="true" className="size-[19px]" />
             </span>
             <div className="min-w-0">
               <h2 id="recording-heading" className="font-semibold tracking-tight">Recording</h2>
-              <p role="status" className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                {recording && <span className="size-2 shrink-0 rounded-full bg-primary motion-safe:animate-pulse" />}
+              <p role="status" className="mt-0.5 flex items-center gap-1.5 text-sm text-[#b7c3c9]">
+                {recording && <span className="size-2 shrink-0 rounded-full bg-[#ff9a77] motion-safe:animate-pulse" />}
                 {recordingLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <span className="font-mono text-xl tracking-tight tabular-nums" aria-label="Recording duration">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+            <span className="font-mono text-[1.65rem] tracking-tight tabular-nums" aria-label="Recording duration">
               {formatTime(meetingLength)}
             </span>
             <Button
               type="button"
-              className="h-11 rounded-xl"
+              className={`h-11 rounded-lg ${recording ? "border-white/25 bg-[#1d252b] text-[#f5f4ed] hover:bg-[#28343d] hover:text-white dark:border-white/25 dark:bg-[#1d252b] dark:hover:bg-[#28343d]" : "bg-[#ff9a77] text-[#2b150f] hover:bg-[#ffad90]"}`}
               variant={recording ? "outline" : "default"}
               disabled={recordingStatus === "starting" || recordingStatus === "finishing"}
               onClick={() => void toggleRecording()}
             >
-              {recording ? <Square aria-hidden="true" className="size-4 fill-current text-primary" /> : <Mic aria-hidden="true" className="size-4" />}
+              {recording ? <Square aria-hidden="true" className="size-4 fill-current text-[#ff9a77]" /> : <Mic aria-hidden="true" className="size-4" />}
               {recordingAction}
             </Button>
           </div>
 
-          {recordingError && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{recordingError}</p>}
+          {recordingError && <p role="alert" className="rounded-md border border-[#ffa296]/25 bg-[#7b2c24]/30 px-3 py-2 text-sm text-[#ffb3ab]">{recordingError}</p>}
         </section>
 
-        <section aria-labelledby="transcript-heading" className="flex min-h-40 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">
+        <section aria-labelledby="transcript-heading" className="workspace-panel flex min-h-40 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex shrink-0 items-center gap-2.5 border-b px-4 py-3.5 sm:px-5">
             <FileText aria-hidden="true" className="size-[18px] text-primary" />
             <h2 id="transcript-heading" className="font-semibold tracking-tight">Transcript</h2>
@@ -306,15 +307,15 @@ function MeetingConversation({
         </section>
       </div>
 
-      <section aria-labelledby="chat-heading" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card">
+      <section aria-labelledby="chat-heading" className="workspace-panel flex min-h-0 min-w-0 flex-col overflow-hidden">
         <div className="flex shrink-0 items-center gap-2.5 border-b px-4 py-3.5 sm:px-5">
           <MessageCircle aria-hidden="true" className="size-[18px] text-primary" />
           <h2 id="chat-heading" className="font-semibold tracking-tight">Meeting Q&A</h2>
         </div>
-        <div ref={chatScroll} className="min-h-44 flex-1 overflow-y-auto px-4 py-4 sm:px-5 max-lg:max-h-[26rem]">
+        <div ref={chatScroll} className="min-h-44 flex-1 overflow-y-auto px-4 py-4 max-lg:max-h-[26rem] sm:px-5">
           {messages.length === 0 && !asking ? (
             <div className="flex h-full min-h-40 flex-col items-center justify-center px-2 py-4 text-center">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <span className="grid size-11 place-items-center rounded-md border bg-background text-primary">
                 <Sparkles aria-hidden="true" className="size-5" />
               </span>
               <p className="mt-3 font-semibold tracking-tight">Ask about your meeting</p>
@@ -329,11 +330,11 @@ function MeetingConversation({
                 return (
                   <div key={message.id} className={`flex items-start gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
                     {!isUser && (
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
                         <Sparkles aria-label="Meeting assistant" className="size-4" />
                       </span>
                     )}
-                    <div className={`min-w-0 max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word ${isUser ? "rounded-tr-sm bg-primary/10" : "rounded-tl-sm border bg-background"}`}>
+                    <div className={`min-w-0 max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word ${isUser ? "rounded-tr-sm bg-[#e8edf5] text-[#223349] dark:bg-[#263747] dark:text-[#edf2f8]" : "rounded-tl-sm border bg-background"}`}>
                       {message.parts.map((part, index) =>
                         part.type === "text" ? <span key={index}>{part.text}</span> : null
                       )}
@@ -361,7 +362,7 @@ function MeetingConversation({
               {questionError || "Could not answer this question. Please try again."}
             </p>
           )}
-          <div className="flex items-end gap-2 rounded-xl border bg-card px-2.5 py-2 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+          <div className="flex items-end gap-2 rounded-lg border bg-card px-2.5 py-2 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
             <textarea
               aria-label="Question about the meeting"
               placeholder={canAsk ? "Ask a question about the meeting…" : asking ? "Preparing an answer…" : "Record a transcript to ask a question"}

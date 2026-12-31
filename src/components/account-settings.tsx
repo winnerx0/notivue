@@ -3,15 +3,7 @@ import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Trash2, UserRound } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,7 +36,6 @@ export default function AccountSettings() {
     trpc.deleteUser.useMutation({
       onSuccess: () => {
         toast.success("Account deleted successfully");
-        // Redirect to login or home page
         window.location.href = "/login";
       },
       onError: (error) => {
@@ -52,7 +43,7 @@ export default function AccountSettings() {
       },
     });
 
-  const { data: userData, isLoading } = trpc.getUser.useQuery();
+  const { data: userData, isLoading, isError, refetch } = trpc.getUser.useQuery();
 
   const [username, setUsername] = useState("");
 
@@ -70,23 +61,30 @@ export default function AccountSettings() {
   const hasChanges = userData && username.trim() !== userData.name;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 py-8 sm:py-12">
-      <h1 className="text-4xl font-semibold tracking-tight">Account settings</h1>
+    <div className="max-w-3xl space-y-6 py-7 sm:py-10">
+      <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">Account settings</h1>
       {isLoading ? (
-        <Loading />
+        <Loading label="Loading account settings" />
+      ) : isError || !userData ? (
+        <div role="alert" className="workspace-panel flex flex-wrap items-center gap-3 p-5">
+          <p className="text-sm text-muted-foreground">Unable to load your account.</p>
+          <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+        </div>
       ) : (
-        <section className="space-y-4">
-          <Card className="border border-border shadow-sm rounded-xl w-full">
-            <CardHeader>
-              <CardTitle className="text-lg font-semibold">Profile</CardTitle>
-              <CardDescription>
-                Update the username shown on your account.
-              </CardDescription>
-            </CardHeader>
-            <Separator />
+        <>
+          <section aria-labelledby="profile-heading" className="workspace-panel">
+            <div className="flex items-start gap-3 border-b px-4 py-4 sm:px-6">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md border bg-background text-primary">
+                <UserRound aria-hidden="true" className="size-4" />
+              </span>
+              <div>
+                <h2 id="profile-heading" className="font-semibold tracking-tight">Profile</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Manage the name shown in your workspace.</p>
+              </div>
+            </div>
             <form onSubmit={handleSubmit}>
-              <CardContent className="space-y-5 mt-4">
-                <div className="space-y-2">
+              <div className="grid gap-5 px-4 py-5 sm:grid-cols-2 sm:px-6">
+                <div className="min-w-0 space-y-2">
                   <Label htmlFor="username">Username</Label>
                   <Input
                     id="username"
@@ -94,70 +92,54 @@ export default function AccountSettings() {
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     maxLength={255}
-                    placeholder="Enter your username"
                     disabled={isUpdating}
+                    className="h-10"
                     required
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    value={userData?.email ?? ""}
-                    readOnly
-                  />
+                  <Input id="email" name="email" type="email" value={userData.email} className="h-10 bg-muted/65" readOnly />
                 </div>
-              </CardContent>
-              <CardFooter className="flex justify-end gap-2 mt-4">
+              </div>
+              <div className="flex justify-end border-t px-4 py-3 sm:px-6">
                 <Button type="submit" disabled={isUpdating || !hasChanges || !username.trim()}>
-                  {isUpdating ? "Saving..." : "Save Changes"}
+                  {isUpdating ? "Saving…" : "Save changes"}
                 </Button>
-              </CardFooter>
+              </div>
             </form>
-          </Card>
-
-          <Card className="border-destructive/25 bg-card">
-            <CardHeader>
-              <CardTitle className="text-destructive text-lg">
-                Delete account
-              </CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Permanently delete your account, meetings, transcripts, and chat history.
-              </CardDescription>
-            </CardHeader>
-            <CardFooter>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    className="text-white"
-                    disabled={isDeleting}
-                  >
-                    {isDeleting ? "Deleting..." : "Delete Account"}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Delete your account?
-                    </AlertDialogTitle>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => deleteUser()}
-                      className="bg-destructive text-white hover:bg-destructive/90"
-                    >
-                      Delete Account
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </CardFooter>
-          </Card>
-        </section>
+          </section>
+          <section aria-labelledby="delete-heading" className="workspace-panel flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md border border-destructive/20 bg-destructive/5 text-destructive">
+                <Trash2 aria-hidden="true" className="size-4" />
+              </span>
+              <div>
+                <h2 id="delete-heading" className="font-semibold tracking-tight">Delete account</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Permanently remove your account and meeting history.</p>
+              </div>
+            </div>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="border-destructive/25 text-destructive hover:bg-destructive/10" disabled={isDeleting}>
+                  {isDeleting ? "Deleting…" : "Delete account"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                  <AlertDialogDescription>Your meetings, transcripts, and chat history will be permanently deleted.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => deleteUser()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Delete account
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </section>
+        </>
       )}
     </div>
   );

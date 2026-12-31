@@ -1,11 +1,10 @@
-import React from 'react'
+import { LoaderCircle } from "lucide-react";
 
-const Loading = () => {
+export default function Loading({ label = "Loading workspace" }: { label?: string }) {
   return (
-    <div className='flex items-center justify-center h-full flex-1'>
-        <span className='animate-spin rounded-full h-5 w-5 border-b-2 border-foreground'></span>
+    <div role="status" className="flex min-h-28 items-center justify-center gap-2.5 px-4 py-6 text-sm text-muted-foreground">
+      <LoaderCircle aria-hidden="true" className="size-4 text-primary motion-safe:animate-spin" />
+      {label}
     </div>
-  )
+  );
 }
-
-export default Loading

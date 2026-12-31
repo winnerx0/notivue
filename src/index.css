@@ -6,24 +6,25 @@
 :root {
   color-scheme: light;
   --radius: 0.65rem;
-  --background: #faf8f5;
-  --foreground: #241b16;
-  --card: #fffdfa;
-  --card-foreground: #241b16;
-  --popover: #fffdfa;
-  --popover-foreground: #241b16;
-  --primary: #b94720;
-  --primary-foreground: #fffdfa;
-  --secondary: #f1ece6;
-  --secondary-foreground: #352820;
-  --muted: #f1ece6;
-  --muted-foreground: #6b5d54;
-  --accent: #f5ece4;
-  --accent-foreground: #352820;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #e8dfd6;
-  --input: #dfd3c9;
-  --ring: #b94720;
+  --background: #f7f7f2;
+  --foreground: #181a1d;
+  --card: #fffefa;
+  --card-foreground: #181a1d;
+  --popover: #fffefa;
+  --popover-foreground: #181a1d;
+  --primary: #b9361b;
+  --primary-foreground: #fffaf5;
+  --secondary: #ebede8;
+  --secondary-foreground: #292c2d;
+  --muted: #eeefea;
+  --muted-foreground: #585e60;
+  --accent: #f0ede6;
+  --accent-foreground: #232629;
+  --destructive: #c22529;
+  --destructive-foreground: #fffafa;
+  --border: #dddfd8;
+  --input: #cdd1c9;
+  --ring: #b9361b;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -41,24 +42,25 @@
 
 .dark {
   color-scheme: dark;
-  --background: #171411;
-  --foreground: #f8f1e9;
-  --card: #211c18;
-  --card-foreground: #f8f1e9;
-  --popover: #211c18;
-  --popover-foreground: #f8f1e9;
-  --primary: #ffa075;
-  --primary-foreground: #28150c;
-  --secondary: #2d2520;
-  --secondary-foreground: #f8f1e9;
-  --muted: #2d2520;
-  --muted-foreground: #bbaba0;
-  --accent: #362923;
-  --accent-foreground: #f8f1e9;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #393029;
-  --input: #493b32;
-  --ring: #ffa075;
+  --background: #151719;
+  --foreground: #f5f4ed;
+  --card: #1e2123;
+  --card-foreground: #f5f4ed;
+  --popover: #1e2123;
+  --popover-foreground: #f5f4ed;
+  --primary: #ff9a77;
+  --primary-foreground: #2b150f;
+  --secondary: #292c2f;
+  --secondary-foreground: #f5f4ed;
+  --muted: #25282b;
+  --muted-foreground: #b2b6b3;
+  --accent: #2d3032;
+  --accent-foreground: #f5f4ed;
+  --destructive: #ff9b98;
+  --destructive-foreground: #2b1111;
+  --border: #373c3f;
+  --input: #474d50;
+  --ring: #ff9a77;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -96,6 +98,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -130,4 +133,28 @@
 
 ::selection {
   background: color-mix(in srgb, var(--primary) 23%, transparent);
+}
+
+@layer components {
+  .page-rail {
+    @apply mx-auto w-full max-w-[75rem] px-5 sm:px-8;
+  }
+
+  .workspace-rail {
+    @apply mx-auto w-full max-w-[82rem] px-4 sm:px-6 lg:px-8 xl:px-10;
+  }
+
+  .workspace-panel {
+    @apply rounded-xl border bg-card text-card-foreground;
+  }
+
+  .studio-scene {
+    background-color: #172940;
+    background-image:
+      linear-gradient(150deg, rgb(8 19 34 / 30%), transparent 70%),
+      url("/notivue-blue-hour.webp"),
+      linear-gradient(155deg, #385878 0%, #172940 70%, #101a26 100%);
+    background-position: center 60%;
+    background-size: cover;
+  }
 }

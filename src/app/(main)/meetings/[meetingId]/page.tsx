@@ -21,7 +21,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
         <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft aria-hidden="true" className="size-4" /> All meetings
         </Link>
-        <h1 className="mt-2 wrap-anywhere text-3xl font-semibold tracking-tight sm:text-4xl">{meeting.name}</h1>
+        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.045em] wrap-anywhere sm:text-4xl">{meeting.name}</h1>
       </div>
       <Meeting key={meetingId} meetingId={meetingId} />
     </div>
