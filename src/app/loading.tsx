@@ -1,12 +1,9 @@
 import Loading from "@/components/loading";
-import React from "react";
 
-const loading = () => {
+export default function LoadingPage() {
   return (
-    <div className="flex items-center justify-center w-full h-screen">
-      <Loading />
+    <div className="grid min-h-[65dvh] place-items-center">
+      <Loading label="Loading Notivue" />
     </div>
   );
-};
-
-export default loading;
+}

@@ -1,19 +1,9 @@
-import Header from "@/components/header";
-import React from "react";
+import WorkspaceShell from "@/components/workspace-shell";
+import { getServerSession } from "@/lib/server-session";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 
-const MainLayout = ({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) => {
-  return (
-    <div>
-      <Header />
-      <div className="mx-auto w-full max-w-screen-xl h-[calc(100dvh-64px)]">
-        {children}
-      </div>
-    </div>
-  );
-};
-
-export default MainLayout;
+export default async function MainLayout({ children }: { children: ReactNode }) {
+  if (!(await getServerSession())) redirect("/login");
+  return <WorkspaceShell>{children}</WorkspaceShell>;
+}

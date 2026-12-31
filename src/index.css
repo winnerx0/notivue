@@ -3,40 +3,28 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-}
-
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
-
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
-}
-
 :root {
+  color-scheme: light;
   --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.705 0.213 47.604);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.213 47.604);
+  --background: #f7f7f2;
+  --foreground: #181a1d;
+  --card: #fffefa;
+  --card-foreground: #181a1d;
+  --popover: #fffefa;
+  --popover-foreground: #181a1d;
+  --primary: #b9361b;
+  --primary-foreground: #fffaf5;
+  --secondary: #ebede8;
+  --secondary-foreground: #292c2d;
+  --muted: #eeefea;
+  --muted-foreground: #585e60;
+  --accent: #f0ede6;
+  --accent-foreground: #232629;
+  --destructive: #c22529;
+  --destructive-foreground: #fffafa;
+  --border: #dddfd8;
+  --input: #cdd1c9;
+  --ring: #b9361b;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -53,24 +41,26 @@ body {
 }
 
 .dark {
-  --background: oklch(19.125% 0.00002 271.152);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.646 0.222 41.116);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.646 0.222 41.116);
+  color-scheme: dark;
+  --background: #151719;
+  --foreground: #f5f4ed;
+  --card: #1e2123;
+  --card-foreground: #f5f4ed;
+  --popover: #1e2123;
+  --popover-foreground: #f5f4ed;
+  --primary: #ff9a77;
+  --primary-foreground: #2b150f;
+  --secondary: #292c2f;
+  --secondary-foreground: #f5f4ed;
+  --muted: #25282b;
+  --muted-foreground: #b2b6b3;
+  --accent: #2d3032;
+  --accent-foreground: #f5f4ed;
+  --destructive: #ff9b98;
+  --destructive-foreground: #2b1111;
+  --border: #373c3f;
+  --input: #474d50;
+  --ring: #ff9a77;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -87,6 +77,8 @@ body {
 }
 
 @theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -106,6 +98,7 @@ body {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -125,15 +118,43 @@ body {
 }
 
 @layer base {
-  html,
-  body {
-    @apply bg-background text-foreground;
-  }
-
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  :where(a, button, summary):focus-visible {
+    @apply outline-2 outline-offset-4 outline-ring;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 23%, transparent);
+}
+
+@layer components {
+  .page-rail {
+    @apply mx-auto w-full max-w-[75rem] px-5 sm:px-8;
+  }
+
+  .workspace-rail {
+    @apply mx-auto w-full max-w-[82rem] px-4 sm:px-6 lg:px-8 xl:px-10;
+  }
+
+  .workspace-panel {
+    @apply rounded-xl border bg-card text-card-foreground;
+  }
+
+  .studio-scene {
+    background-color: #172940;
+    background-image:
+      linear-gradient(150deg, rgb(8 19 34 / 30%), transparent 70%),
+      url("/notivue-blue-hour.webp"),
+      linear-gradient(155deg, #385878 0%, #172940 70%, #101a26 100%);
+    background-position: center 60%;
+    background-size: cover;
   }
 }

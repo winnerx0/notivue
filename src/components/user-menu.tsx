@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import {
   DropdownMenu,
@@ -14,83 +14,52 @@ import { Skeleton } from "./ui/skeleton";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { LogOut, Moon, Settings, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { LogOut, Settings } from "lucide-react";
 
 export default function UserMenu() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
-  const { theme, setTheme } = useTheme();
 
-  console.log(theme)
-  if (isPending) {
-    return <Skeleton className="size-8" />;
-  }
+  if (isPending) return <Skeleton className="size-9 rounded-full" />;
 
   if (!session) {
     return (
       <Button variant="outline" asChild>
-        <Link href="/login">Sign In</Link>
+        <Link href="/login">Sign in</Link>
       </Button>
     );
   }
 
+  const { user } = session;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Image
-          className="rounded-full size-8"
-          src={session.user.image ?? ""}
-          alt={session.user.name}
-          width={100}
-          height={100}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="bg-card w-60 relative mr-2">
-        <div className="flex items-center gap-2">
-          <Image
-            className="rounded-full size-8"
-            src={session.user.image ?? ""}
-            alt={session.user.name}
-            width={100}
-            height={100}
-          />
-          <div className="flex flex-col text-sm">
-            <p className="font-semibold">{session.user.name}</p>
-            <p className="font-extralight">{session.user.email}</p>
-          </div>
-        </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-        >
-          {theme === "light" ? (
-            <>
-              <Moon /> <p>Dark</p>
-            </>
+        <Button type="button" size="icon" variant="outline" className="size-9 rounded-full bg-primary/10 p-0 text-primary" aria-label="Account menu">
+          {user.image ? (
+            <Image src={user.image} alt="" width={34} height={34} className="size-[34px] rounded-full object-cover" />
           ) : (
-            <>
-              <Sun /> <p>Light</p>
-            </>
+            <span aria-hidden="true" className="text-sm font-semibold">{user.name.trim().charAt(0).toUpperCase() || "U"}</span>
           )}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/settings")}>
-          <Settings />
-          Account Settings
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={10} className="w-60">
+        <DropdownMenuLabel className="min-w-0 px-2 py-2">
+          <p className="truncate font-semibold">{user.name}</p>
+          <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings"><Settings aria-hidden="true" /> Account settings</Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            authClient.signOut({
-              fetchOptions: {
-                onSuccess: () => {
-                  router.push("/login");
-                },
-              },
+            void authClient.signOut({
+              fetchOptions: { onSuccess: () => router.push("/login") },
             });
           }}
         >
-          <LogOut />
-          Sign Out
+          <LogOut aria-hidden="true" /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
